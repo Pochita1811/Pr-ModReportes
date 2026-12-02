@@ -1,0 +1,32 @@
+Solicitud conjunta a IBM i y Jasper
+Etapa 1 de la modernización de Gestión de Reportes
+
+Hola, equipos de IBM i y Jasper.
+
+Necesitamos confirmar qué cambios deja cada emisión COMFANDI y si pueden revertirse cuando falla la generación del PDF. Por favor, consoliden la respuesta en una sola entrega con un resultado por caso. El análisis del proyecto PHPRunner muestra escrituras de la aplicación antes de abrir Jasper. Las plantillas compiladas corroboran las lecturas de resultados. Falta verificar el cuerpo de los procedimientos y la coordinación entre la transacción de IBM i y el renderizado del PDF.
+
+Casos incluidos
+
+CU-P02 | Términos y condiciones COMFANDI | SPTERCONDI | Jasper 15 | Solicitud y secuencia.
+CU-P03 | Pagaré Plan Normal COMFANDI | SPPAGARECM | Jasper 16 | Crédito.
+CU-P04 | Contrato de Garantía Mobiliaria COMFANDI | SPGARANTCM | Jasper 17 | Garantía. Usuario y firmas son parámetros adicionales del reporte.
+
+Evidencia solicitada a IBM i
+
+1. Compartan la firma, la definición registrada y el cuerpo vigente de cada procedimiento. Si la definición remite a un programa externo, incluyan el código relevante de ese programa y de las rutinas que invoca, o un contrato de efectos verificable respaldado por trazas de prueba. Indiquen la versión a la que corresponde la evidencia.
+2. Por cada ruta de éxito, sin resultados y error, detallen los objetos y columnas afectados, la operación (INSERT, UPDATE, DELETE u otra), la clave o predicado, los efectos de triggers o rutinas llamadas y si hay efectos fuera de DB2. Identifiquen cuáles escrituras son de preparación y cuáles deben persistir por requisito de negocio.
+3. Indiquen el alcance de la unidad de trabajo de cada procedimiento, si participa en la transacción del invocador y las condiciones de compromiso, aislamiento y journaling. Detallen si realiza COMMIT o ROLLBACK explícito, confirma al retornar o ejecuta operaciones en otra unidad de trabajo. Señalen qué cambios siguen siendo reversibles desde la conexión invocadora después de que el procedimiento termina.
+
+Evidencia solicitada a Jasper
+
+4. Confirmen el mapeo efectivo de los códigos 15, 16 y 17 a las plantillas y subreportes vigentes. Faciliten el JRXML o el contrato de las consultas, parámetros y claves si el fuente no está disponible. Las plantillas compiladas ya permitieron identificar las tablas y claves de lectura. La validación pendiente es qué versión carga el servicio y cómo se ejecuta.
+5. Indiquen cuándo lee Jasper los datos y si usa la conexión de preparación o su propia conexión o sesión. Identifiquen el nivel de aislamiento y si puede leer los resultados preparados antes de confirmarlos, sin leer datos de otra solicitud. Expliquen cómo comunica éxito, error y timeout al invocador y si deja archivos, resultados parciales u otros efectos en cada escenario.
+
+Comprobación conjunta y formato de respuesta
+
+6. En un entorno aislado, con datos sintéticos o anonimizados, comparen el estado inicial y final de los objetos afectados. Separen las escrituras del procedimiento de las de la aplicación. Aporten un escenario exitoso y un fallo de Jasper provocado después de la preparación. Cuando corresponda, incluyan también un timeout con resultado indeterminado. Verifiquen desde otra conexión qué cambios persistieron después de intentar la reversión y si quedó un PDF disponible.
+7. Para cada caso, indiquen el resultado de la reversión como «completa», «parcial», «no disponible» o «no comprobada». Incluyan las condiciones necesarias, las escrituras que permanecen y la evidencia que respalda la conclusión. El criterio de aceptación del módulo nuevo ante un fallo confirmado de generación es cero cambios de negocio persistentes y ningún PDF disponible para el usuario.
+
+Remitan el código, las trazas y las muestras por el canal interno autorizado. No incluyan credenciales, direcciones internas, identificadores de clientes, datos financieros reales ni PDF con información de clientes. La solicitud y las comprobaciones propuestas se limitan a la Etapa 1 y no requieren ejecutar reportes ni procedimientos en producción.
+
+Gracias.
