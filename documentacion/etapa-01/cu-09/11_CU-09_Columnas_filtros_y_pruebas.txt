@@ -1,0 +1,31 @@
+CU-09 · Columnas, filtros y datos de aceptación
+Etapa 1 · Inventario de Pagarés COMFANDI · Revisión del 2026-12-02
+
+Comportamiento confirmado por código
+
+Listado PHPRunner. La consulta proyecta una sola columna, SALIDA, con el literal «Resultado ». Los metadatos solo habilitan SALIDA para la búsqueda y la búsqueda avanzada; el campo tiene las opciones Contiene, Igual y Vacío. No se configuraron filtros de negocio en ese listado. El evento de apertura genera un XLS con su propia consulta y no toma parámetros de búsqueda de la pantalla.
+
+Excel legado. La hoja «Datos» escribe ocho columnas en este orden. Crédito es el número del crédito, Grupo es la descripción del grupo, Producto es el código del producto, NIT es el identificador del cliente, Nombre es el nombre del cliente, Fecha de desembolso es el valor devuelto por la consulta, Garantía es el número de garantía y Placa proviene de esa garantía. Los encabezados exactos son CREDITO, GRUPO, PRODUCTO, NIT, NOMBRE, FECHA_DESEMBOLSO, GARANTIA, PLACA. La consulta convierte crédito y garantía a BIGINT. El saldo y el código numérico de grupo intervienen en la selección.
+
+Reglas fijas. Incluye saldo mayor que cero, grupo distinto de 3 y producto presente en el catálogo SPEXPFAV3/NAR 4. Un grupo nulo queda fuera; un valor nulo o duplicado en el catálogo no incluye productos ajenos ni repite filas. Los LEFT JOIN permiten resultados sin garantía o sin placa. Un crédito con varias garantías puede producir más de una fila. El ORDER BY usa código de grupo y crédito. El orden dentro de un mismo crédito queda sin definir en el legado. El evento también une datos de cliente sin proyectar campos de esa unión adicional; se debe contrastar la cardinalidad real con IBM i.
+
+Fuentes locales: GestionReportes.phpr, FINESAAS_SIILFVRECF_settings.php:122–134, :173, :209 y :346, FINESAAS_SIILFVRECF_events.php:52–96 y :101–129. El alcance funcional aprobado se mantiene en RF-FE-09, RF-BE-09 y PA-09-06.
+
+Propuesta de filtros para el piloto
+
+Usar las ocho columnas del Excel como punto de partida del listado. Proponer Crédito exacto, Producto exacto y Fecha de desembolso desde/hasta con extremos inclusivos. Aplicar criterios simultáneos mediante AND. El botón «Descargar Excel» usa los filtros vigentes, el mismo alcance autorizado y todas las filas coincidentes, con independencia de la página visible. Abrir el listado, cambiar o restablecer filtros no descarga. La selección de columnas visibles, los filtros, el formato final y el comportamiento de descarga sin resultados quedan para validación con Negocio.
+
+Cómo usar el conjunto de prueba
+
+datos_sinteticos.json contiene filas sintéticas ya unidas, una tabla de catálogo ficticia y cinco escenarios; los null son valores ausentes. Sirve para validar selección y salida a nivel de consulta, con casos de saldo cero, negativo y nulo, grupo 3 y nulo, producto ausente, catálogo duplicado, varias garantías y ausencia de placa. La cardinalidad de las uniones en DB2 y los permisos de lectura/exportación se validan aparte con el entorno JDBC de prueba.
+
+CU-09_Excel_esperado.xlsx contiene los encabezados y valores esperados por escenario. Conserva los identificadores como texto y usa fechas Excel con presentación AAAA-MM-DD para el piloto. Esas convenciones se proponen para preservar ceros iniciales y permitir ordenar fechas. El legado genera XLS y no tipifica explícitamente estas fechas en PHP. Para comparar el escenario con múltiples garantías, cotejar pares crédito/garantía y sus valores, sin imponer orden entre filas del mismo crédito.
+
+ID | Filtros aplicados | Hoja esperada | Filas de datos
+S0 | Ninguno | Datos | 6
+S1 | Crédito = 0000000101 | Crédito | 2, garantías 0000000501 y 0000000502
+S2 | Producto = 702 y desembolso entre 2026-06-01 y 2026-06-30 | Producto y fechas | 2, créditos 0000000102 y 0000000103
+S3 | Crédito = 0000000999 | Sin resultados | 0, solo encabezados como referencia de comparación
+S4 | Restablecer filtros después de S2 | Datos | 6, conserva el mismo resultado que S0
+
+V-CU09-01 queda con una propuesta comprobable para revisión de Negocio. Las fechas, identificadores, nombres y saldos de esta entrega son ficticios. Queda pendiente ejecutar las pruebas contra el piloto y obtener la muestra aprobada.

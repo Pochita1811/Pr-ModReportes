@@ -1,0 +1,40 @@
+{
+  "caso": "CU-09",
+  "unidad": "Filas sintéticas de la consulta después de las uniones y antes de las condiciones WHERE",
+  "columnas": ["CREDITO", "GRUPO", "PRODUCTO", "NIT", "NOMBRE", "FECHA_DESEMBOLSO", "GARANTIA", "PLACA", "GRUPO_COD", "SALDO"],
+  "filas": [
+    ["0000000101", "Grupo 1 de prueba", "701", "0009000001", "Cliente de prueba A", "2026-06-15", "0000000501", "SIM001", 1, 250.50],
+    ["0000000101", "Grupo 1 de prueba", "701", "0009000001", "Cliente de prueba A", "2026-06-15", "0000000502", "SIM002", 1, 250.50],
+    ["0000000102", "Grupo 2 de prueba", "702", "0009000002", "Cliente de prueba B", "2026-06-01", null, null, 2, 100],
+    ["0000000103", "Grupo 2 de prueba", "702", "0009000003", "Cliente de prueba C", "2026-06-30", "0000000503", null, 2, 350],
+    ["0000000104", "Grupo 2 de prueba", "702", "0009000004", "Cliente de prueba D", "2026-07-01", "0000000504", "SIM004", 2, 500],
+    ["0000000105", "Grupo 1 de prueba", "701", "0009000005", "Cliente de prueba E", "2026-05-31", "0000000505", "SIM005", 1, 90],
+    ["0000000201", "Grupo 1 de prueba", "701", "0009000101", "Cliente de prueba F", "2026-06-15", null, null, 1, 0],
+    ["0000000202", "Grupo 2 de prueba", "702", "0009000102", "Cliente de prueba G", "2026-06-15", null, null, 2, -20],
+    ["0000000203", "Grupo 3 de prueba", "703", "0009000103", "Cliente de prueba H", "2026-06-15", null, null, 3, 50],
+    ["0000000204", "Grupo 2 de prueba", "704", "0009000104", "Cliente de prueba I", "2026-06-15", null, null, 2, 50],
+    ["0000000205", null, "705", "0009000105", "Cliente de prueba J", "2026-06-15", null, null, null, 50],
+    ["0000000206", "Grupo 2 de prueba", "706", "0009000106", "Cliente de prueba K", "2026-06-15", null, null, 2, 50],
+    ["0000000207", "Grupo 2 de prueba", "702", "0009000107", "Cliente de prueba L", "2026-06-15", null, null, 2, null]
+  ],
+  "catalogo": {
+    "columnas": ["PRODUCTO", "NPR", "NAR"],
+    "filas": [
+      ["701", "SPEXPFAV3", 4],
+      ["702", "SPEXPFAV3", 4],
+      ["702", "SPEXPFAV3", 4],
+      ["703", "SPEXPFAV3", 4],
+      ["704", "SPEXPFAV3", 3],
+      ["705", "SPEXPFAV3", 4],
+      ["706", "OTRO", 4],
+      [null, "SPEXPFAV3", 4]
+    ]
+  },
+  "escenarios": [
+    { "id": "S0", "hoja": "Datos", "filtros": {}, "filas_esperadas": 6 },
+    { "id": "S1", "hoja": "Crédito", "filtros": { "credito": "0000000101" }, "filas_esperadas": 2 },
+    { "id": "S2", "hoja": "Producto y fechas", "filtros": { "producto": "702", "fecha_desde": "2026-06-01", "fecha_hasta": "2026-06-30" }, "filas_esperadas": 2 },
+    { "id": "S3", "hoja": "Sin resultados", "filtros": { "credito": "0000000999" }, "filas_esperadas": 0 },
+    { "id": "S4", "hoja": "Datos", "despues_de": "S2", "accion": "Restablecer filtros", "filtros": {}, "filas_esperadas": 6 }
+  ]
+}
