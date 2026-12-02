@@ -1,0 +1,28 @@
+Piloto CU-09 · Inventario de Pagarés COMFANDI
+Etapa 1 · Alcance aprobado el 2026-12-02
+
+CU-09 es el único piloto aprobado. El usuario podrá consultar el listado, aplicar filtros y pulsar «Descargar Excel». Abrir el listado y cambiar filtros no deben iniciar una descarga. El archivo debe respetar los filtros aplicados y el mismo alcance de acceso que el listado. La revisión se hará primero sobre esta opción para confirmar el flujo y la experiencia visual antes de incorporar otras.
+
+Validaciones para iniciar el primer incremento
+
+V-CU09-01 · Campos, filtros y datos de prueba · Negocio.
+Confirmar columnas del listado y del Excel, filtros habilitados, valores admitidos, combinaciones, estado inicial, orden y comportamiento sin resultados. Confirmar el formato de archivo y de sus valores, incluidos los identificadores con ceros a la izquierda. Propuesta para validar: exportar todas las filas autorizadas que coinciden con los filtros activos, incluyendo las de otras páginas. La paginación sirve para navegar el listado.
+Evidencia mínima: ficha de campos y filtros, conjunto de datos sintéticos y una muestra anonimizada o un resultado esperado aprobado. Incluir dos combinaciones de filtros, un resultado vacío y registros incluidos y excluidos por las reglas COMFANDI. Acordar la granularidad del resultado, incluido el tratamiento de varias garantías por crédito y de los nulos del catálogo.
+
+V-CU09-02 · Conectividad JDBC de solo lectura · IBM i y plataforma.
+En un entorno de pruebas con datos autorizados, confirmar red, DNS, puerto, controlador JDBC compatible con IBM i, certificados y configuración de conexión con validación TLS. Confirmar la versión del entorno, bibliotecas y objetos de consulta, permisos de SELECT, tipos y precisión monetaria. Usar una cuenta de servicio de privilegios mínimos. Verificar desde Spring Boot la conexión y una consulta parametrizada que represente los filtros y el alcance autorizado. Angular accede al backend mediante HTTPS.
+Evidencia de aceptación: conexión exitosa sin acceso de escritura, resultados reconciliados con el conjunto de prueba y contrato confirmado de tipos, claves y filtros. Registrar el comportamiento ante fallo de conexión o timeout, sin exportar filas parciales.
+
+V-CU09-03 · Identidad y autorización · Identidad corporativa, seguridad y Negocio.
+Legado revisado: el código PHPRunner instancia LoginPage_AD, configura Active Directory como modo de acceso, contempla inicio de sesión integrado con REMOTE_USER y habilita permisos dinámicos. Validar con el equipo de identidad cuál es el flujo efectivo que debe conservarse en el piloto y quién puede consultar y exportar Inventario de Pagarés COMFANDI.
+MicroAD como referencia: el controlador Spring Boot revisado recibe usuario y contraseña cifrados, los descifra en el servidor, autentica por LDAP y consulta atributos de identidad, rol y grupo. El controlador devuelve datos del usuario. El código inspeccionado no emite una sesión ni un token del módulo y usa HTTP 500 para varias causas, incluidas credenciales inválidas y fallos de comunicación. Su revisión documenta el patrón de conexión; la decisión de reutilizarlo o integrar el mecanismo corporativo de inicio de sesión queda pendiente.
+Si se reutiliza MicroAD, confirmar contrato y propietario del servicio, ambiente de pruebas, transporte HTTPS y protección del enlace al directorio, autenticación entre servicios si corresponde, gestión y rotación de secretos fuera del repositorio, tiempos de espera y tratamiento diferenciado de credenciales inválidas, acceso denegado e indisponibilidad. La identidad autenticada y sus atributos deben mapearse a permisos efectivos en el backend. La autorización se comprueba tanto al consultar como al descargar.
+Evidencia de aceptación: con identidades de prueba, comprobar acceso permitido, autenticación fallida, perfil autenticado sin permiso de consulta o descarga, sesión expirada e indisponibilidad del servicio de identidad. Una petición directa de exportación debe aplicar las mismas restricciones que la interfaz. Los registros técnicos deben omitir claves, contraseñas y datos sensibles.
+
+Orden de validación y demostración
+
+Con V-CU09-01 validado, se puede empezar el primer incremento con datos sintéticos y revisar visualmente el listado, los filtros y el botón de descarga. V-CU09-02 y V-CU09-03 se pueden confirmar en paralelo y son necesarias para la demostración integrada con DB2 e identidad de prueba. Para cerrar el piloto, comparar dos descargas con filtros distintos y una con filtros restablecidos, comprobar el caso sin resultados, validar la experiencia visual y contrastar los archivos con la muestra aprobada. El siguiente reporte se seleccionará tras revisar CU-09.
+
+Trazabilidad
+
+RF-FE-09, RF-BE-09 y PA-09-06; pendientes de la Etapa 1 P06 (identidad y permisos), P09 (filtros), P13 (muestras) y RF-CON-01/RF-CON-07 (conexión y Excel). Fuentes: especificación de CU-09, código PHP y proyecto PHPRunner; MicroAD, revisión 003fd05, clases LdapApi, DecoderService y LdapApiRestApplication. Las comprobaciones de integración descritas se limitan al entorno de pruebas.
