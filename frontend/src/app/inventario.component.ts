@@ -1,0 +1,88 @@
+import {Component, computed, inject, signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {firstValueFrom} from 'rxjs';
+import {Filtros, InventarioApi, Pagina} from './inventario.api';
+
+const SIN_FILTROS: Filtros = {credito: '', producto: '', fecha_desde: '', fecha_hasta: ''};
+
+@Component({
+  selector: 'app-piloto',
+  imports: [FormsModule],
+  templateUrl: './inventario.component.html',
+  styleUrl: './inventario.component.css',
+})
+export class InventarioComponent {
+  private readonly api = inject(InventarioApi);
+  private aplicados: Filtros = SIN_FILTROS;
+  borrador: Filtros = {...SIN_FILTROS};
+  readonly pagina = signal<Pagina>({filas: [], total: 0, pagina: 0, limite: 5});
+  readonly cargando = signal(false);
+  readonly descargando = signal(false);
+  readonly consultaDisponible = signal(false);
+  readonly errorFiltros = signal('');
+  readonly errorConsulta = signal('');
+  readonly estadoDescarga = signal('');
+  readonly paginas = computed(() => Math.max(1, Math.ceil(this.pagina().total / this.pagina().limite)));
+  readonly primerRegistro = computed(() => this.pagina().pagina * this.pagina().limite + 1);
+  readonly ultimoRegistro = computed(() => this.primerRegistro() + this.pagina().filas.length - 1);
+
+  constructor() {
+    void this.cargar(SIN_FILTROS, 0);
+  }
+
+  aplicar(): void {
+    const filtros = {...this.borrador, credito: this.borrador.credito.trim(), producto: this.borrador.producto.trim()};
+    if (filtros.fecha_desde && filtros.fecha_hasta && filtros.fecha_desde > filtros.fecha_hasta) {
+      this.errorFiltros.set('La fecha desde debe ser anterior o igual a la fecha hasta.');
+      return;
+    }
+    this.errorFiltros.set('');
+    void this.cargar(filtros, 0);
+  }
+
+  restablecer(): void {
+    this.borrador = {...SIN_FILTROS};
+    this.aplicar();
+  }
+
+  cambiarPagina(pagina: number): void {
+    void this.cargar(this.aplicados, pagina);
+  }
+
+  async descargar(): Promise<void> {
+    if (this.cargando() || this.descargando() || !this.consultaDisponible()) return;
+    this.descargando.set(true);
+    this.estadoDescarga.set('Preparando Excel…');
+    try {
+      const archivo = await firstValueFrom(this.api.excel(this.aplicados));
+      const url = URL.createObjectURL(archivo);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = 'Inventario_Pagares_COMFANDI.xlsx';
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.estadoDescarga.set('Descarga iniciada.');
+    } catch {
+      this.estadoDescarga.set('No se pudo descargar el Excel. Vuelve a intentarlo.');
+    } finally {
+      this.descargando.set(false);
+    }
+  }
+
+  private async cargar(filtros: Filtros, pagina: number): Promise<void> {
+    if (this.cargando() || this.descargando()) return;
+    this.cargando.set(true);
+    this.errorConsulta.set('');
+    this.estadoDescarga.set('');
+    try {
+      this.pagina.set(await firstValueFrom(this.api.listar(filtros, pagina, this.pagina().limite)));
+      this.aplicados = filtros;
+      this.consultaDisponible.set(true);
+    } catch {
+      this.consultaDisponible.set(false);
+      this.errorConsulta.set('No se pudo consultar el inventario. Vuelve a aplicar los filtros.');
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+}

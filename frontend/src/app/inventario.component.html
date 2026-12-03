@@ -1,0 +1,107 @@
+<header class="barra">
+  <div class="contenedor marca">
+    <strong>FINESA</strong>
+    <span>Gestión de Reportes</span>
+  </div>
+</header>
+
+<main class="contenedor contenido">
+  <div class="presentacion">
+    <div>
+      <h1>Inventario de pagarés COMFANDI</h1>
+      <p>Consulta el inventario y descarga las filas que coincidan con los filtros aplicados.</p>
+    </div>
+    <span class="entorno">Datos sintéticos</span>
+  </div>
+
+  <section class="panel filtros" aria-labelledby="titulo-filtros">
+    <h2 id="titulo-filtros">Filtros de consulta</h2>
+    <form (ngSubmit)="aplicar()">
+      <fieldset [disabled]="cargando() || descargando()">
+        <legend class="solo-lectores">Filtros de consulta</legend>
+        <div class="campos">
+          <label for="credito">Crédito
+            <input id="credito" name="credito" inputmode="numeric" autocomplete="off" [(ngModel)]="borrador.credito">
+          </label>
+          <label for="producto">Producto
+            <input id="producto" name="producto" inputmode="numeric" autocomplete="off" [(ngModel)]="borrador.producto">
+          </label>
+          <label for="fecha-desde">Desembolso desde
+            <input id="fecha-desde" name="fecha-desde" type="date" [(ngModel)]="borrador.fecha_desde"
+                   [attr.aria-invalid]="errorFiltros() ? 'true' : null" [attr.aria-describedby]="errorFiltros() ? 'error-fechas' : null">
+          </label>
+          <label for="fecha-hasta">Desembolso hasta
+            <input id="fecha-hasta" name="fecha-hasta" type="date" [(ngModel)]="borrador.fecha_hasta"
+                   [attr.aria-invalid]="errorFiltros() ? 'true' : null" [attr.aria-describedby]="errorFiltros() ? 'error-fechas' : null">
+          </label>
+        </div>
+        @if (errorFiltros()) {
+          <p class="error" id="error-fechas" role="alert">{{ errorFiltros() }}</p>
+        }
+        <div class="acciones">
+          <button class="boton primario" type="submit">Aplicar filtros</button>
+          <button class="boton secundario" type="button" (click)="restablecer()">Restablecer</button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+
+  <section class="panel resultados" aria-labelledby="titulo-resultados" [attr.aria-busy]="cargando()">
+    <div class="resultados-barra">
+      <div>
+        <h2 id="titulo-resultados">Resultados</h2>
+        <p class="conteo" role="status">
+          @if (cargando()) { Consultando inventario… }
+          @else if (consultaDisponible()) { {{ pagina().total }} {{ pagina().total === 1 ? 'registro' : 'registros' }} }
+        </p>
+      </div>
+      <button type="button" class="boton descarga" (click)="descargar()"
+              [disabled]="cargando() || descargando() || !consultaDisponible()">
+        {{ descargando() ? 'Preparando Excel…' : 'Descargar Excel' }}
+      </button>
+    </div>
+
+    @if (estadoDescarga()) {
+      <p class="estado-descarga" role="status">{{ estadoDescarga() }}</p>
+    }
+    @if (errorConsulta()) {
+      <p class="error mensaje" role="alert">{{ errorConsulta() }}</p>
+    } @else if (consultaDisponible()) {
+      <div class="tabla-scroll" role="region" aria-label="Inventario de pagarés" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Crédito</th><th scope="col">Grupo</th><th scope="col">Producto</th>
+              <th scope="col">NIT</th><th scope="col">Nombre</th><th scope="col">Fecha de desembolso</th>
+              <th scope="col">Garantía</th><th scope="col">Placa</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pagare of pagina().filas; track $index) {
+              <tr>
+                <td class="identificador credito">{{ pagare.credito }}</td><td>{{ pagare.grupo ?? '—' }}</td>
+                <td class="identificador">{{ pagare.producto }}</td><td class="identificador">{{ pagare.nit }}</td>
+                <td>{{ pagare.nombre ?? '—' }}</td><td class="identificador">{{ pagare.fechaDesembolso ?? '—' }}</td>
+                <td class="identificador">{{ pagare.garantia ?? '—' }}</td><td>{{ pagare.placa ?? '—' }}</td>
+              </tr>
+            } @empty {
+              <tr><td class="vacio" colspan="8">No hay resultados para los filtros aplicados.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (pagina().total > 0) {
+        <div class="paginacion">
+          <span>Mostrando {{ primerRegistro() }}–{{ ultimoRegistro() }} de {{ pagina().total }}</span>
+          <nav aria-label="Páginas del inventario">
+            <button class="boton secundario pagina" type="button" (click)="cambiarPagina(pagina().pagina - 1)"
+                    [disabled]="cargando() || descargando() || pagina().pagina === 0">Anterior</button>
+            <span>{{ pagina().pagina + 1 }} / {{ paginas() }}</span>
+            <button class="boton secundario pagina" type="button" (click)="cambiarPagina(pagina().pagina + 1)"
+                    [disabled]="cargando() || descargando() || pagina().pagina + 1 >= paginas()">Siguiente</button>
+          </nav>
+        </div>
+      }
+    }
+  </section>
+</main>

@@ -1,0 +1,21 @@
+CU-09 · Evidencia de validación del piloto local
+Pruebas realizadas el 2026-12-03 con el conjunto sintético de la Etapa 1.
+
+Alcance aprobado
+
+El listado muestra las ocho columnas de negocio acordadas y permite crédito exacto, producto exacto y fechas de desembolso inclusivas. La exportación usa la consulta aplicada y abarca todas sus filas, aunque el listado esté paginado. Para el piloto, una consulta vacía puede exportar los ocho encabezados con cero filas de datos, tal como figura en el Excel esperado.
+
+Resultados de las pruebas
+
+Angular compiló y Spring Boot empaquetó correctamente. Se ejecutaron nueve pruebas de backend sin fallos. Los escenarios S0 a S4 compararon el listado y el Excel generado con el archivo CU-09_Excel_esperado.xlsx. Se comprobaron los encabezados, las filas, los ceros iniciales, los valores ausentes y el tipo fecha de Excel. También se verificaron paginación, fechas invertidas, fechas inválidas y límites de página.
+
+Escenario | Resultado esperado y obtenido
+S0 · Sin filtros | 6 filas.
+S1 · Crédito 0000000101 | 2 filas con las dos garantías.
+S2 · Producto 702 y fechas inclusivas de junio de 2026 | 2 filas, incluidas las de ambos extremos.
+S3 · Crédito sin coincidencias | 0 filas y ocho encabezados en la exportación.
+S4 · Restablecimiento después de S2 | Vuelve a las 6 filas iniciales.
+
+Prueba en navegador. Se verificaron los filtros, la consulta vacía, la paginación, el restablecimiento y el botón «Descargar Excel». Se leyeron los dos archivos descargados y se cotejaron con sus hojas esperadas. Desde la segunda página, la exportación sin filtros entregó las 6 filas. Con producto y fechas, entregó las 2 filas correspondientes. En la vista estrecha, la tabla se desplazó horizontalmente dentro de su contenedor.
+
+Alcance de la evidencia. La prueba valida CU-09 con datos sintéticos en loopback. V-CU09-02 (JDBC de solo lectura y datos de prueba) y V-CU09-03 (identidad y autorización) siguen pendientes para la demostración integrada. La equivalencia con archivos de negocio requiere una muestra aprobada.

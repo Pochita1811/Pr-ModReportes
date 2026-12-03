@@ -11,9 +11,9 @@ Reglas fijas. Incluye saldo mayor que cero, grupo distinto de 3 y producto prese
 
 Fuentes locales: GestionReportes.phpr, FINESAAS_SIILFVRECF_settings.php:122–134, :173, :209 y :346, FINESAAS_SIILFVRECF_events.php:52–96 y :101–129. El alcance funcional aprobado se mantiene en RF-FE-09, RF-BE-09 y PA-09-06.
 
-Propuesta de filtros para el piloto
+Columnas y filtros aprobados para el piloto · 2026-12-03
 
-Usar las ocho columnas del Excel como punto de partida del listado. Proponer Crédito exacto, Producto exacto y Fecha de desembolso desde/hasta con extremos inclusivos. Aplicar criterios simultáneos mediante AND. El botón «Descargar Excel» usa los filtros vigentes, el mismo alcance autorizado y todas las filas coincidentes, con independencia de la página visible. Abrir el listado, cambiar o restablecer filtros no descarga. La selección de columnas visibles, los filtros, el formato final y el comportamiento de descarga sin resultados quedan para validación con Negocio.
+Usar las ocho columnas del Excel en el listado. Aplicar Crédito exacto, Producto exacto y Fecha de desembolso desde/hasta con extremos inclusivos. Aplicar criterios simultáneos mediante AND. El botón «Descargar Excel» usa los filtros vigentes, el mismo alcance autorizado y todas las filas coincidentes, con independencia de la página visible. Abrir el listado, cambiar o restablecer filtros no descarga. Para el piloto, la consulta vacía conserva los encabezados del Excel esperado. La muestra de negocio y el alcance de autorización con AD quedan pendientes de validar en el incremento integrado.
 
 Cómo usar el conjunto de prueba
 
@@ -28,4 +28,4 @@ S2 | Producto = 702 y desembolso entre 2026-06-01 y 2026-06-30 | Producto y fech
 S3 | Crédito = 0000000999 | Sin resultados | 0, solo encabezados como referencia de comparación
 S4 | Restablecer filtros después de S2 | Datos | 6, conserva el mismo resultado que S0
 
-V-CU09-01 queda con una propuesta comprobable para revisión de Negocio. Las fechas, identificadores, nombres y saldos de esta entrega son ficticios. Queda pendiente ejecutar las pruebas contra el piloto y obtener la muestra aprobada.
+V-CU09-01 tiene columnas y filtros aprobados y un resultado esperado comprobado con datos sintéticos. Las fechas, identificadores, nombres y saldos de esta entrega son ficticios. Los resultados del piloto están en 12_CU-09_Validacion_del_piloto.txt. Queda pendiente contrastar con una muestra de negocio aprobada.
