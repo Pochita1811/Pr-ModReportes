@@ -53,6 +53,10 @@ mvn spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=cu09-j
 
 Esta comprobación usa los métodos de listado y descarga sin abrir un servicio web. Contrasta en memoria las ocho columnas del Excel con la selección esperada para un crédito de prueba, con producto, fecha inicial, final, rango inclusivo y ausencia de resultados. Verifica la paginación de la muestra y conserva solo un estado de ejecución. La muestra exige al menos una fila elegible con crédito, producto y fecha y se limita a 100 filas por crédito para esta comprobación.
 
+Evidencia de integración del 2026-12-03. La comprobación terminó con código 0, señal CU09_JDBC_VALIDACION_OK y sin SQLState de error contra IBM i de pruebas. El programa ejercitó el listado paginado y la exportación sobre una muestra elegible. Coincidieron las ocho columnas para crédito, crédito y producto, rango inclusivo de un día, ambos extremos por separado y una búsqueda vacía. La sesión confirmó el modo de solo lectura. El proceso usó el puerto predeterminado sin TLS tras la confirmación local. Se conservó el resultado de la comparación, sin registrar filas, identificadores ni archivos Excel de pruebas. Pasaron 25 pruebas automatizadas y la compilación de Angular. La prueba HTTP con configuración ficticia confirmó que el perfil JDBC exige MicroAD.
+
+Pendientes para cerrar la validación integrada. Ejecutar el conjunto PA-09-06 completo con una muestra controlada por Negocio, confirmar los permisos efectivos y la conexión TLS desde el despliegue previsto y verificar el recorrido navegador–MicroAD–IBM i con cuentas de prueba. La ejecución anterior comprobó el listado y la exportación mediante el backend con datos de IBM i.
+
 Evidencia para cerrar V-CU09-02
 
 - Plataforma e IBM i confirman destino de pruebas, conexión JDBC con TLS y permisos efectivos de SELECT. El registro de la prueba contiene versión del servidor y controlador, fecha, estado y referencia de ejecución, sin configuración sensible.
