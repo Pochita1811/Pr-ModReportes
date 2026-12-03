@@ -11,6 +11,12 @@ Reglas fijas. Incluye saldo mayor que cero, grupo distinto de 3 y producto prese
 
 Fuentes locales: GestionReportes.phpr, FINESAAS_SIILFVRECF_settings.php:122–134, :173, :209 y :346, FINESAAS_SIILFVRECF_events.php:52–96 y :101–129. El alcance funcional aprobado se mantiene en RF-FE-09, RF-BE-09 y PA-09-06.
 
+Verificación en producción · 2026-12-03
+
+En la sesión autenticada, al abrir «Inventario de Pagares - COMFANDI» desde el menú el navegador permaneció en el menú y no presentó un listado con filtros. El evento BeforeShowList de la copia PHP envía un XLS como adjunto antes de mostrar el listado. La consulta del evento aplica sus reglas fijas de elegibilidad y no incorpora filtros de pantalla. El archivo descargado no pudo verificarse desde la sesión automatizada.
+
+El formulario nativo «Exportar resultados» abrió en producción y mostró «Todos los registros» y «Sólo página actual», además de Excel 2007 y Excel 5. En el código, esta ruta utiliza las condiciones de sesión del listado de PHPRunner y su única columna exportable es SALIDA. Por esta vía no se obtiene el inventario de ocho columnas filtrado por crédito, producto o fecha. La revisión se limitó a consultar la interfaz y contrastar el código, sin modificar datos.
+
 Columnas y filtros aprobados para el piloto · 2026-12-03
 
 Usar las ocho columnas del Excel en el listado. Aplicar Crédito exacto, Producto exacto y Fecha de desembolso desde/hasta con extremos inclusivos. Aplicar criterios simultáneos mediante AND. El botón «Descargar Excel» usa los filtros vigentes, el mismo alcance autorizado y todas las filas coincidentes, con independencia de la página visible. Abrir el listado, cambiar o restablecer filtros no descarga. Para el piloto, la consulta vacía conserva los encabezados del Excel esperado. La muestra de negocio y el alcance de autorización con AD quedan pendientes de validar en el incremento integrado.
