@@ -19,3 +19,9 @@ S4 · Restablecimiento después de S2 | Vuelve a las 6 filas iniciales.
 Prueba en navegador. Se verificaron los filtros, la consulta vacía, la paginación, el restablecimiento y el botón «Descargar Excel». Se leyeron los dos archivos descargados y se cotejaron con sus hojas esperadas. Desde la segunda página, la exportación sin filtros entregó las 6 filas. Con producto y fechas, entregó las 2 filas correspondientes. En la vista estrecha, la tabla se desplazó horizontalmente dentro de su contenedor.
 
 Alcance de la evidencia. La prueba valida CU-09 con datos sintéticos en loopback. V-CU09-02 (JDBC de solo lectura y datos de prueba) y V-CU09-03 (identidad y autorización) siguen pendientes para la demostración integrada. La equivalencia con archivos de negocio requiere una muestra aprobada.
+
+Alcance acordado para la siguiente validación · 2026-12-03
+
+CU-09 es la única funcionalidad del piloto. La validación se hará desde el piloto Angular y Spring Boot en el equipo local, con MicroAD e IBM i de producción. El acceso JDBC se configura en modo de solo lectura con una cuenta técnica autorizada. El responsable del módulo inicia sesión con su propia cuenta de AD.
+
+Para validar la interfaz, abrir el listado, aplicar filtros acotados y comparar las ocho columnas y el número de filas del Excel con el conjunto filtrado del listado. La evidencia de producción registrará el resultado agregado y los filtros ejercitados, sin identificadores de clientes, archivos de negocio ni credenciales. La compilación de Angular y la respuesta del portal HTTPS local ya se verificaron. La prueba integrada queda pendiente hasta que se active la conexión JDBC de producción y se inicie sesión en la interfaz.
