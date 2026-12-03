@@ -31,3 +31,4 @@ Abre [el piloto local](http://127.0.0.1:4200). El frontend redirige `/api` al ba
 - Ejecuta `pnpm build` desde `frontend` para compilar Angular.
 - El conjunto de datos y el resultado de referencia están en [Etapa 1 · CU-09](documentacion/etapa-01/cu-09/).
 - El perfil opcional y la comprobación de metadatos de IBM i se describen en [JDBC de CU-09 en pruebas](documentacion/etapa-01/cu-09/13_CU-09_JDBC_en_pruebas.txt).
+- La pantalla de acceso y el perfil corporativo se describen en [Acceso CU-09 con MicroAD](documentacion/etapa-01/cu-09/14_CU-09_Acceso_MicroAD.txt).

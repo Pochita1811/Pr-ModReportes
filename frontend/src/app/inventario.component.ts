@@ -1,4 +1,5 @@
-import {Component, computed, inject, signal} from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
+import {Component, computed, inject, input, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {firstValueFrom} from 'rxjs';
 import {Filtros, InventarioApi, Pagina} from './inventario.api';
@@ -6,7 +7,7 @@ import {Filtros, InventarioApi, Pagina} from './inventario.api';
 const SIN_FILTROS: Filtros = {credito: '', producto: '', fecha_desde: '', fecha_hasta: ''};
 
 @Component({
-  selector: 'app-piloto',
+  selector: 'app-inventario-cu09',
   imports: [FormsModule],
   templateUrl: './inventario.component.html',
   styleUrl: './inventario.component.css',
@@ -15,6 +16,11 @@ export class InventarioComponent {
   private readonly api = inject(InventarioApi);
   private aplicados: Filtros = SIN_FILTROS;
   borrador: Filtros = {...SIN_FILTROS};
+  readonly usuario = input<string | null>(null);
+  readonly saliendo = input(false);
+  readonly mensajeSesion = input('');
+  readonly salir = output<void>();
+  readonly sesionExpirada = output<void>();
   readonly pagina = signal<Pagina>({filas: [], total: 0, pagina: 0, limite: 5});
   readonly cargando = signal(false);
   readonly descargando = signal(false);
@@ -62,7 +68,8 @@ export class InventarioComponent {
       enlace.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       this.estadoDescarga.set('Descarga iniciada.');
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) this.sesionExpirada.emit();
       this.estadoDescarga.set('No se pudo descargar el Excel. Vuelve a intentarlo.');
     } finally {
       this.descargando.set(false);
@@ -78,7 +85,8 @@ export class InventarioComponent {
       this.pagina.set(await firstValueFrom(this.api.listar(filtros, pagina, this.pagina().limite)));
       this.aplicados = filtros;
       this.consultaDisponible.set(true);
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) this.sesionExpirada.emit();
       this.consultaDisponible.set(false);
       this.errorConsulta.set('No se pudo consultar el inventario. Vuelve a aplicar los filtros.');
     } finally {

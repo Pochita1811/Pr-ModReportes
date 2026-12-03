@@ -1,0 +1,20 @@
+CU-09 · Pantalla de acceso y autenticación MicroAD
+Piloto · 2026-12-03 · V-CU09-03
+
+La demo local presenta «Entrar al piloto» y usa solo el inventario sintético. El perfil opcional cu09-microad habilita el formulario corporativo y exige sesión y permiso en el backend para consultar el listado o descargar Excel.
+
+Configuración del perfil corporativo
+
+CU09_MICROAD_URL | URL HTTPS completa del POST de MicroAD en el ambiente autorizado.
+CU09_MICROAD_KEY y CU09_MICROAD_IV | Clave y vector UTF-8 provistos por el canal corporativo de secretos. La clave debe tener 16, 24 o 32 bytes y el vector 16 bytes.
+CU09_MICROAD_GRUPO | Valor exacto del atributo grupo del ambiente validado para acceder a CU-09.
+
+Activar cu09-microad únicamente con esas variables configuradas. Publicar la interfaz mediante HTTPS y enrutar /api al backend. La cookie de sesión es HttpOnly, Secure y SameSite=Lax. Spring protege las solicitudes de entrada y salida con CSRF, cambia el identificador de sesión al autenticar y elimina la sesión al cerrar. La pantalla mantiene la contraseña solo durante el envío. Ni la clave ni el vector de MicroAD se entregan al navegador.
+
+Contrato comprobado en el ZIP de MicroAD
+
+El controlador recibe usuario y password mediante POST. El backend adapta ambos a AES/CBC/PKCS5Padding y al Base64 que espera el DecoderService del ZIP. La respuesta exitosa incluye statusProcess=success, usuario y grupo. El código fuente de MicroAD obtiene grupo de LDAP department. Confirmar con Identidad y Negocio que el valor elegido distingue a quienes deben consultar y exportar CU-09. El HTTP 500 del microservicio puede representar credenciales inválidas o fallos de comunicación; el piloto lo presenta como acceso no verificable.
+
+Verificación pendiente en pruebas corporativas
+
+Obtener la URL HTTPS, su cadena de confianza, los secretos vigentes por canal seguro y cuentas de prueba con y sin permiso. Confirmar que el servicio distingue los resultados requeridos y acordar el atributo efectivo de autorización. Validar identidad, sesión expirada, revocación al salir, listado y descarga directa. El contrato y la autorización se verifican localmente con respuestas y credenciales ficticias. Fuente: MicroAD, revisión 003fd05, clases LdapApi y DecoderService.

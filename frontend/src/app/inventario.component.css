@@ -3,6 +3,8 @@
 .marca { display: flex; align-items: center; gap: 18px; min-height: 64px; }
 .marca strong { letter-spacing: .07em; font-size: 1.12rem; }
 .marca span { border-left: 1px solid #617486; padding-left: 18px; font-size: .925rem; color: #e2ecf4; }
+.marca .salida { margin-left: auto; background: transparent; border-color: #879caf; color: #fff; white-space: nowrap; }
+.marca .salida:not(:disabled):hover { background: #28465f; }
 .contenido { padding-block: 38px 52px; }
 .presentacion { display: flex; justify-content: space-between; align-items: start; gap: 18px; margin-bottom: 26px; }
 h1, h2, p { margin: 0; }
@@ -54,4 +56,7 @@ tbody tr:nth-child(even) { background: #f9fbfd; }
   .resultados-barra { flex-wrap: wrap; }
   .campos { grid-template-columns: minmax(0, 1fr); }
   .mensaje, .estado-descarga { margin-inline: 15px; }
+  .marca { gap: 10px; }
+  .marca span { padding-left: 10px; font-size: .8rem; }
+  .marca .salida { padding-inline: 7px; font-size: .76rem; }
 }

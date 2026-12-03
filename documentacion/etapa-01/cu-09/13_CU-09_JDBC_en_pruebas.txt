@@ -3,7 +3,7 @@ Etapa 1 · V-CU09-02 · Revisión del 2026-12-03
 
 Estado
 
-El listado y la exportación del piloto comparten el filtro y la fuente sintética. Se incorporó un perfil JDBC opcional separado del listado. La copia PHP mapea CU-09 a un alias de ODBC. Su nombre no acredita que el destino esté aislado de producción. La captura de DBeaver corresponde a una conexión identificada como «Producción SIIF» y acredita el formato de configuración, no el destino de pruebas. La conexión real y la equivalencia de datos en IBM i están pendientes.
+El listado y la exportación del piloto comparten el filtro y la fuente sintética. El perfil JDBC se usa por separado para la comprobación técnica. El 2026-12-03 se verificó el acceso JDBC inicial contra el destino de pruebas confirmado por el responsable del módulo. Siguen pendientes la conexión TLS desde el despliegue previsto, los permisos efectivos y la equivalencia de los filtros de la consulta completa en IBM i.
 
 Qué debe aportar IBM i y plataforma
 
@@ -30,7 +30,9 @@ mvn spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=cu09-j
 
 La comprobación abre una sesión, verifica que el controlador indique solo lectura y ejecuta dos SELECT con WHERE 1 = 0. Obtiene tipo, precisión y escala de L01NPR, L01NPO y L01FDE en SIIL01 y de S27CPA en SIIS27. La sesión se cierra al terminar. Si falla, registra el SQLState sin divulgar el mensaje del controlador. El resultado acredita conectividad y acceso a metadatos de esos objetos. Los permisos efectivos de todos los objetos y la consulta completa se verifican por separado.
 
-Evidencia local. Pasaron 16 pruebas, incluidas la configuración con el puerto predeterminado, el modo de solo lectura, el rechazo de una credencial ausente, el perfil sintético y la comprobación de metadatos con una conexión simulada. No se probó una conexión corporativa ni se leyó información de clientes.
+Evidencia automatizada. Pasaron las pruebas de configuración con el puerto predeterminado, modo de solo lectura, rechazo de una credencial ausente, perfil sintético y comprobación de metadatos con una conexión simulada.
+
+Ejecución contra IBM i de pruebas del 2026-12-03. La credencial se introdujo localmente con contraseña oculta. La comprobación usó el puerto predeterminado del controlador sin TLS, previa confirmación en el diálogo local. Finalizó con código 0 y sin SQLState de error. La conexión reportó modo de solo lectura y el programa completó las dos consultas WHERE 1 = 0. El resumen de ejecución solo conservó el estado, sin el detalle de los tipos de columnas. Esta evidencia cubre el acceso inicial a SIIL01 y SIIS27. Los escenarios de filtros con datos y los permisos efectivos del perfil siguen pendientes.
 
 Validación de los filtros en DB2
 

@@ -2,10 +2,14 @@
   <div class="contenedor marca">
     <strong>FINESA</strong>
     <span>Gestión de Reportes</span>
+    <button class="boton salida" type="button" (click)="salir.emit()" [disabled]="saliendo()">
+      {{ usuario() ? 'Cerrar sesión' : 'Salir de la demo' }}
+    </button>
   </div>
 </header>
 
 <main class="contenedor contenido">
+  @if (mensajeSesion()) { <p class="error" role="alert">{{ mensajeSesion() }}</p> }
   <div class="presentacion">
     <div>
       <h1>Inventario de pagarés COMFANDI</h1>

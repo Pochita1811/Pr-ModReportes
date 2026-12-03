@@ -1,5 +1,5 @@
 import {provideHttpClient} from '@angular/common/http';
 import {bootstrapApplication} from '@angular/platform-browser';
-import {InventarioComponent} from './app/inventario.component';
+import {AppComponent} from './app/app.component';
 
-bootstrapApplication(InventarioComponent, {providers: [provideHttpClient()]}).catch(console.error);
+bootstrapApplication(AppComponent, {providers: [provideHttpClient()]}).catch(console.error);
