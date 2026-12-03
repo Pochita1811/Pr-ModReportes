@@ -1,7 +1,7 @@
 package com.finesa.reportes.cu09;
 
 import java.io.IOException;
-import java.util.List;
+import com.finesa.reportes.cu09.InventarioPagares.Pagina;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -20,23 +20,20 @@ import org.springframework.web.server.ResponseStatusException;
 public class InventarioController {
     private static final MediaType XLSX = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    private final InventarioSintetico inventario;
+    private final InventarioPagares inventario;
 
-    public InventarioController(InventarioSintetico inventario) {
+    InventarioController(InventarioPagares inventario) {
         this.inventario = inventario;
     }
 
     @GetMapping
-    Pagina listar(@ModelAttribute FiltrosPagares filtros,
+    ResponseEntity<Pagina> listar(@ModelAttribute FiltrosPagares filtros,
                   @RequestParam(defaultValue = "0") int pagina,
                   @RequestParam(defaultValue = "5") int limite) {
         if (pagina < 0 || limite < 1 || limite > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paginación no válida.");
         }
-        List<Pagare> filas = inventario.consultar(filtros);
-        int desde = (int) Math.min((long) pagina * limite, filas.size());
-        int hasta = Math.min(desde + limite, filas.size());
-        return new Pagina(filas.subList(desde, hasta), filas.size(), pagina, limite);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(inventario.listar(filtros, pagina, limite));
     }
 
     @GetMapping("/excel")
@@ -48,6 +45,4 @@ public class InventarioController {
                 .body(archivo);
     }
 
-    record Pagina(List<Pagare> filas, int total, int pagina, int limite) {
-    }
 }

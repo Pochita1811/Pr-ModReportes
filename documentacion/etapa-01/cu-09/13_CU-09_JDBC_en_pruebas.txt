@@ -3,7 +3,7 @@ Etapa 1 · V-CU09-02 · Revisión del 2026-12-03
 
 Estado
 
-El listado y la exportación del piloto comparten el filtro y la fuente sintética. El perfil JDBC se usa por separado para la comprobación técnica. El 2026-12-03 se verificó el acceso JDBC inicial contra el destino de pruebas confirmado por el responsable del módulo. Siguen pendientes la conexión TLS desde el despliegue previsto, los permisos efectivos y la equivalencia de los filtros de la consulta completa en IBM i.
+El listado y la exportación del piloto comparten la selección. El perfil cu09-jdbc activa el inventario IBM i. El perfil predeterminado usa los datos sintéticos. El 2026-12-03 se verificó el acceso JDBC inicial contra el destino de pruebas confirmado por el responsable del módulo. La conexión TLS desde el despliegue previsto y los permisos efectivos siguen pendientes de confirmación con Plataforma e IBM i.
 
 Qué debe aportar IBM i y plataforma
 
@@ -41,6 +41,18 @@ Producto exacto (L01NPO): confirmar tipo y longitud de L01NPO y de S27CPA, inclu
 Fecha de desembolso (L01FDE): confirmar si el origen es DATE, TIMESTAMP, numérico o texto, así como la codificación y los valores vacíos. Otro reporte PHP, FINECONTAB_PVENBOG_events.php:57–61, interpreta CHAR(L01FDE) como AAAAMMDD, lo cual orienta la prueba de tipo. Mantener extremos inclusivos para el usuario. Con DATE, probar ambos extremos. Si el origen es TIMESTAMP, validar el límite superior exclusivo del inicio del día siguiente para incluir el día completo. Con otro tipo, definir y probar la conversión después de conocer su formato.
 Consulta común: parametrizar los criterios que se informen y combinarlos con AND, junto con saldo positivo, grupo distinto de 3 y catálogo COMFANDI. Aplicar la misma selección al listado y al Excel. Mantener en ambos las garantías múltiples y los valores ausentes que correspondan. Verificar el efecto de la unión a SIIC41 sobre las filas y definir con IBM i un desempate estable por clave para paginar. La descarga incluye todas las filas autorizadas que coinciden con los criterios aplicados.
 
+Consulta JDBC del piloto
+
+El perfil cu09-jdbc utiliza los ocho objetos del evento PHP. Mantiene el JOIN a SIIC41 y su cardinalidad. La consulta enlaza crédito, producto y fechas mediante PreparedStatement. El crédito se compara como BIGINT según la proyección del evento, por lo que los ceros iniciales equivalen al mismo crédito cuando el origen es numérico. El producto se compara por su representación sin espacios periféricos. La expresión de fecha acepta AAAAMMDD e ISO y usa TRY_CAST de Db2 for i para devolver nulo ante una fecha heredada inválida. El perfil requiere una versión de Db2 for i con TRY_CAST. Las fechas válidas se filtran con extremos inclusivos.
+
+DB2 ejecuta el conteo y la paginación del listado. El orden empieza por grupo y crédito e incluye garantía y las demás columnas proyectadas para desempatar filas observables. El Excel reutiliza la selección sin paginar. Las conexiones se comprueban como de solo lectura y se cierran después de cada operación. La consulta falla con un mensaje genérico si IBM i rechaza la lectura.
+
+La publicación HTTP de datos JDBC requiere simultáneamente cu09-jdbc y cu09-microad. Para la comprobación local directa, provisionar la credencial fuera del repositorio y ejecutar desde backend:
+
+mvn spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=cu09-jdbc --spring.main.web-application-type=none --cu09.jdbc.validar-inventario=true'
+
+Esta comprobación usa los métodos de listado y descarga sin abrir un servicio web. Contrasta en memoria las ocho columnas del Excel con la selección esperada para un crédito de prueba, con producto, fecha inicial, final, rango inclusivo y ausencia de resultados. Verifica la paginación de la muestra y conserva solo un estado de ejecución. La muestra exige al menos una fila elegible con crédito, producto y fecha y se limita a 100 filas por crédito para esta comprobación.
+
 Evidencia para cerrar V-CU09-02
 
 - Plataforma e IBM i confirman destino de pruebas, conexión JDBC con TLS y permisos efectivos de SELECT. El registro de la prueba contiene versión del servidor y controlador, fecha, estado y referencia de ejecución, sin configuración sensible.
@@ -53,3 +65,4 @@ Trazabilidad y fuentes
 RF-CON-01, CA-CON-T01a, RF-BE-09, PA-09-06 y V-CU09-02. Código local: FINESAAS_SIILFVRECF_events.php:63–94, ConnectionManager.php:297, FiltrosPagares.java e InventarioController.java. Referencia: 12_CU-09_Validacion_del_piloto.txt y CU-09_Excel_esperado.xlsx.
 Propiedades JDBC de IBM Toolbox for Java: https://www.ibm.com/docs/en/i/7.5.0?topic=ssw_ibm_i_75%2Frzahh%2Fjavadoc%2Fcom%2Fibm%2Fas400%2Faccess%2Fdoc-files%2FJDBCProperties.html
 Servicios y puertos por cliente de IBM i Toolbox for Java: https://www.ibm.com/support/pages/what-server-ports-are-used-ibm-i-toolbox-java
+Disponibilidad de TRY_CAST en Db2 for i: https://www.ibm.com/support/pages/trycast

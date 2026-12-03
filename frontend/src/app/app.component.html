@@ -1,5 +1,6 @@
 @if (estado()?.usuario || demoAbierta()) {
-  <app-inventario-cu09 [usuario]="estado()?.usuario ?? null" [saliendo]="enviando()"
+  <app-inventario-cu09 [usuario]="estado()?.usuario ?? null" [inventarioJdbc]="estado()?.inventarioJdbc ?? false"
+                     [saliendo]="enviando()"
                      [mensajeSesion]="mensaje()" (salir)="salir()" (sesionExpirada)="sesionExpirada()" />
 } @else {
   <main class="acceso">

@@ -15,7 +15,7 @@
       <h1>Inventario de pagarés COMFANDI</h1>
       <p>Consulta el inventario y descarga las filas que coincidan con los filtros aplicados.</p>
     </div>
-    <span class="entorno">Datos sintéticos</span>
+    <span class="entorno">{{ inventarioJdbc() ? 'IBM i de pruebas' : 'Datos sintéticos' }}</span>
   </div>
 
   <section class="panel filtros" aria-labelledby="titulo-filtros">

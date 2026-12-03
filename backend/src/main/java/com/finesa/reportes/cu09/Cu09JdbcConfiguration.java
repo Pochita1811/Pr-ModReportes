@@ -30,6 +30,7 @@ class Cu09JdbcConfiguration {
         origen.setServerName(host.strip());
         origen.setLibraries(bibliotecaSql);
         origen.setNaming("sql");
+        origen.setDateFormat("iso");
         origen.setSecure(tls);
         origen.setAccess("read only");
         origen.setPrompt(false);

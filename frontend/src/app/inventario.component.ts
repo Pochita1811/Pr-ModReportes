@@ -17,6 +17,7 @@ export class InventarioComponent {
   private aplicados: Filtros = SIN_FILTROS;
   borrador: Filtros = {...SIN_FILTROS};
   readonly usuario = input<string | null>(null);
+  readonly inventarioJdbc = input(false);
   readonly saliendo = input(false);
   readonly mensajeSesion = input('');
   readonly salir = output<void>();

@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,21 +36,24 @@ class AccesoMicroAd {
     private final HttpSessionSecurityContextRepository sesiones;
     private final HttpSessionCsrfTokenRepository tokens;
     private final String grupoPermitido;
+    private final boolean inventarioJdbc;
 
     AccesoMicroAd(ClienteMicroAd cliente, HttpSessionSecurityContextRepository sesiones,
-                  HttpSessionCsrfTokenRepository tokens, @Value("${cu09.microad.grupo}") String grupo) {
+                  HttpSessionCsrfTokenRepository tokens, @Value("${cu09.microad.grupo}") String grupo,
+                  Environment entorno) {
         Assert.hasText(grupo, "Falta el grupo autorizado para CU-09");
         this.cliente = cliente;
         this.sesiones = sesiones;
         this.tokens = tokens;
         this.grupoPermitido = grupo.strip();
+        this.inventarioJdbc = entorno.acceptsProfiles(Profiles.of("cu09-jdbc"));
     }
 
     @GetMapping("/session")
     ResponseEntity<EstadoSesion> estado(Authentication autenticacion, CsrfToken csrf) {
         String usuario = autenticacion == null ? null : autenticacion.getName();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new EstadoSesion("microad", usuario, csrf.getToken(), csrf.getHeaderName()));
+                .body(new EstadoSesion("microad", usuario, csrf.getToken(), csrf.getHeaderName(), inventarioJdbc));
     }
 
     @PostMapping("/login")

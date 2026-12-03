@@ -9,6 +9,7 @@ interface EstadoSesion {
   usuario: string | null;
   csrfToken: string | null;
   csrfHeader: string | null;
+  inventarioJdbc: boolean;
 }
 
 @Component({

@@ -4,12 +4,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 class AccesoSintetico {
     @Bean
-    SecurityFilterChain seguridadSintetica(HttpSecurity http) throws Exception {
+    SecurityFilterChain seguridadSintetica(HttpSecurity http, Environment entorno) throws Exception {
+        Assert.state(!entorno.acceptsProfiles(Profiles.of("cu09-jdbc")),
+                "El inventario JDBC publicado por HTTP requiere el perfil cu09-microad.");
         return http.authorizeHttpRequests(reglas -> reglas
                         .requestMatchers(HttpMethod.GET, "/api/auth/session", "/api/cu-09", "/api/cu-09/excel").permitAll()
                         .anyRequest().denyAll())
@@ -34,7 +39,7 @@ class AccesoSintetico {
         @GetMapping("/api/auth/session")
         ResponseEntity<EstadoSesion> estado() {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                    .body(new EstadoSesion("sintetico", null, null, null));
+                        .body(new EstadoSesion("sintetico", null, null, null, false));
         }
     }
 }

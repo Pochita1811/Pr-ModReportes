@@ -12,11 +12,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
 @Service
-public class InventarioSintetico {
+@Profile("!cu09-jdbc")
+public class InventarioSintetico implements InventarioPagares {
     private final List<Pagare> elegibles;
 
     public InventarioSintetico(ObjectMapper mapper,
@@ -46,7 +48,8 @@ public class InventarioSintetico {
         }
     }
 
-    List<Pagare> consultar(FiltrosPagares filtros) {
+    @Override
+    public List<Pagare> consultar(FiltrosPagares filtros) {
         filtros.validar();
         return elegibles.stream().filter(filtros::coincide).toList();
     }
