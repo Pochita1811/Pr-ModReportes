@@ -3,7 +3,7 @@ Etapa 1 · V-CU09-02 · Revisión del 2026-12-03
 
 Estado
 
-El piloto valida el listado y la exportación contra datos sintéticos. Ambos usan el mismo filtro en el backend. Se repitieron sin red las nueve pruebas del backend y todas pasaron. El código actual no configura JDBC ni una fuente DB2. La copia PHP mapea CU-09 a un alias de ODBC. Su nombre no acredita que el destino esté aislado de producción. La conexión real y la equivalencia de datos en IBM i están pendientes.
+El listado y la exportación del piloto comparten el filtro y la fuente sintética. Se incorporó un perfil JDBC opcional separado del listado. La copia PHP mapea CU-09 a un alias de ODBC. Su nombre no acredita que el destino esté aislado de producción. La captura de DBeaver corresponde a una conexión identificada como «Producción SIIF» y acredita el formato de configuración, no el destino de pruebas. La conexión real y la equivalencia de datos en IBM i están pendientes.
 
 Qué debe aportar IBM i y plataforma
 
@@ -11,21 +11,32 @@ Qué debe aportar IBM i y plataforma
 2. Acceso efectivo de solo lectura. Provisionar un perfil técnico de pruebas con acceso a las bibliotecas necesarias y SELECT sobre los objetos acordados o una vista equivalente. Revisar los permisos efectivos del perfil, incluidos grupos y autorizaciones heredadas. Confirmar ausencia de permisos de escritura y de ejecución de programas o procedimientos de negocio para este flujo. Entregar la credencial por el mecanismo corporativo de secretos. El perfil de base de datos no sustituye el control de permisos de consulta y descarga de cada usuario.
 3. Objetos y datos de prueba. Confirmar las bibliotecas y los objetos reales de la consulta. El legado usa SIIL01 (crédito y saldo), SIIL18 y SIIF92 (garantías), SIIC40 y SIIC41 (cliente), SIIF08 y SIIF23 (producto y grupo) y SIIS27 (catálogo COMFANDI). Si se ofrece una vista, adjuntar su contrato y demostrar que conserva las reglas y cardinalidad acordadas. Facilitar DDL o metadatos de columnas, tipos, precisión, longitud, CCSID, nulabilidad y claves, junto con un conjunto controlado de datos sintéticos o anonimizados.
 
-Conexión candidata y verificación inicial
+Configuración replicada y verificación inicial
 
-Evaluar IBM Toolbox for Java (JTOpen) con Java 21 y la versión IBM i de pruebas. Controlador candidato: com.ibm.as400.access.AS400JDBCDriver. Ejemplo con valores reservados para pruebas:
+El perfil cu09-jdbc usa IBM Toolbox for Java (JTOpen) con Java 21. Se reproduce el patrón jdbc:as400 de DBeaver y su parámetro de biblioteca. El puerto queda a cargo del controlador. Ejemplo con valores reservados para pruebas:
 
-jdbc:as400://<FQDN_DE_PRUEBAS>;naming=sql;secure=true;access=read only
+jdbc:as400://<FQDN_DE_PRUEBAS>;libraries=FINESAAS;naming=sql;secure=true;access=read only
 
-Validar la versión soportada del controlador y sus propiedades con plataforma. Configurar la credencial, la URL y el almacén de confianza fuera del código y del repositorio. Usar secure=true con verificación TLS y access=read only como controles de la conexión, además de los permisos de solo lectura en IBM i. Mantener el perfil sintético como predeterminado. Habilitar la fuente JDBC solo con la configuración explícita de pruebas. Ante un error de conexión, autorización o TLS, informar indisponibilidad y detener el flujo de datos de pruebas.
+Variables de entorno del perfil:
 
-Una vez confirmado el destino, verificar desde el mismo entorno y JDK de Spring Boot una conexión y una lectura mínima, por ejemplo SELECT 1 FROM SYSIBM.SYSDUMMY1 si el perfil lo permite. Para acreditar permisos, usar evidencia de autorizaciones efectivas de IBM i. Las comprobaciones JDBC de esta etapa son SELECT y consultas de metadatos. Configurar límites de tiempo y verificar errores sin exponer la URL, la credencial ni valores de clientes en los mensajes.
+CU09_DB_HOST | Servidor del entorno de pruebas confirmado. Sin valor predeterminado.
+CU09_DB_LIBRARY | Biblioteca de la consulta. El valor predeterminado es FINESAAS.
+CU09_DB_USER y CU09_DB_PASSWORD | Perfil IBM i y credencial del canal corporativo de secretos.
+CU09_DB_TLS | true por defecto. false reproduce el modo sin TLS indicado para DBeaver, para un ambiente de pruebas aislado que lo autorice.
+
+Validar la versión soportada del controlador y sus propiedades con plataforma. Mantener la configuración de confianza TLS y los secretos fuera del repositorio. El perfil fija access=read only, que complementa los permisos de SELECT efectivos en IBM i. Activar el perfil construye el DataSource sin abrir sesiones. Para realizar la comprobación explícita desde el directorio backend, con las variables del ambiente de pruebas ya configuradas:
+
+mvn spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=cu09-jdbc --spring.main.web-application-type=none --cu09.jdbc.probe=true'
+
+La comprobación abre una sesión, verifica que el controlador indique solo lectura y ejecuta dos SELECT con WHERE 1 = 0. Obtiene tipo, precisión y escala de L01NPR, L01NPO y L01FDE en SIIL01 y de S27CPA en SIIS27. La sesión se cierra al terminar. Si falla, registra el SQLState sin divulgar el mensaje del controlador. El resultado acredita conectividad y acceso a metadatos de esos objetos. Los permisos efectivos de todos los objetos y la consulta completa se verifican por separado.
+
+Evidencia local. Pasaron 16 pruebas, incluidas la configuración con el puerto predeterminado, el modo de solo lectura, el rechazo de una credencial ausente, el perfil sintético y la comprobación de metadatos con una conexión simulada. No se probó una conexión corporativa ni se leyó información de clientes.
 
 Validación de los filtros en DB2
 
 Crédito exacto (L01NPR): el PHP proyecta el valor como BIGINT y el piloto lo trata como texto. Confirmar el tipo real y la representación de negocio, en particular si los ceros iniciales identifican un valor distinto o son de presentación. Enlazar el parámetro con el tipo nativo acordado y conservar la representación aprobada en el listado y Excel.
 Producto exacto (L01NPO): confirmar tipo y longitud de L01NPO y de S27CPA, incluida la comparación entre códigos con espacios de relleno o con ceros iniciales. Enlazar el producto como parámetro y comprobar que sigue aplicándose la pertenencia al catálogo SPEXPFAV3/NAR 4.
-Fecha de desembolso (L01FDE): confirmar si el origen es DATE, TIMESTAMP, numérico o texto, así como la codificación y los valores vacíos. Mantener extremos inclusivos para el usuario. Con DATE, probar ambos extremos. Si el origen es TIMESTAMP, validar el límite superior exclusivo del inicio del día siguiente para incluir el día completo. Con otro tipo, definir y probar la conversión después de conocer su formato.
+Fecha de desembolso (L01FDE): confirmar si el origen es DATE, TIMESTAMP, numérico o texto, así como la codificación y los valores vacíos. Otro reporte PHP, FINECONTAB_PVENBOG_events.php:57–61, interpreta CHAR(L01FDE) como AAAAMMDD, lo cual orienta la prueba de tipo. Mantener extremos inclusivos para el usuario. Con DATE, probar ambos extremos. Si el origen es TIMESTAMP, validar el límite superior exclusivo del inicio del día siguiente para incluir el día completo. Con otro tipo, definir y probar la conversión después de conocer su formato.
 Consulta común: parametrizar los criterios que se informen y combinarlos con AND, junto con saldo positivo, grupo distinto de 3 y catálogo COMFANDI. Aplicar la misma selección al listado y al Excel. Mantener en ambos las garantías múltiples y los valores ausentes que correspondan. Verificar el efecto de la unión a SIIC41 sobre las filas y definir con IBM i un desempate estable por clave para paginar. La descarga incluye todas las filas autorizadas que coinciden con los criterios aplicados.
 
 Evidencia para cerrar V-CU09-02

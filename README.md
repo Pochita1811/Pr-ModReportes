@@ -30,3 +30,4 @@ Abre [el piloto local](http://127.0.0.1:4200). El frontend redirige `/api` al ba
 - Ejecuta `mvn test` desde `backend`. Las pruebas comparan la API y el Excel exportado con `CU-09_Excel_esperado.xlsx`, incluidos los tipos de celdas y los ceros iniciales.
 - Ejecuta `pnpm build` desde `frontend` para compilar Angular.
 - El conjunto de datos y el resultado de referencia están en [Etapa 1 · CU-09](documentacion/etapa-01/cu-09/).
+- El perfil opcional y la comprobación de metadatos de IBM i se describen en [JDBC de CU-09 en pruebas](documentacion/etapa-01/cu-09/13_CU-09_JDBC_en_pruebas.txt).
