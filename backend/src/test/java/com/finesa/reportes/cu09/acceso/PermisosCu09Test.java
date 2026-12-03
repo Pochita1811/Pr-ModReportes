@@ -47,7 +47,7 @@ class PermisosCu09Test {
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(conexion).prepareStatement(sql.capture());
-        assertThat(sql.getValue()).contains("\"PRUEBAS\".REP_UGGROUPS", "\"PRUEBAS\".REP_UGRIGHTS")
+        assertThat(sql.getValue()).contains("\"PRUEBAS\".\"REP_uggroups\"", "\"PRUEBAS\".\"REP_ugrights\"")
                 .doesNotContain("GROUPID = -2", "FICTICIO");
         verify(consulta).setString(1, "FICTICIO@EXAMPLE.INVALID");
         verify(consulta).setString(2, "FICTICIO");

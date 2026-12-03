@@ -45,9 +45,9 @@ class PermisosCu09 {
         Set<String> etiquetas = etiquetas(identidad);
         String biblioteca = "\"" + datos.getLibraries() + "\"";
         String marcadores = String.join(", ", Collections.nCopies(etiquetas.size(), "?"));
-        String sql = "WITH GRUPOS AS (SELECT GROUPID FROM " + biblioteca + ".REP_UGGROUPS"
+        String sql = "WITH GRUPOS AS (SELECT GROUPID FROM " + biblioteca + ".\"REP_uggroups\""
                 + " WHERE TRIM(UPPER(LABEL)) IN (" + marcadores + "))"
-                + " SELECT ACCESSMASK FROM " + biblioteca + ".REP_UGRIGHTS WHERE TABLENAME = ?"
+                + " SELECT ACCESSMASK FROM " + biblioteca + ".\"REP_ugrights\" WHERE TABLENAME = ?"
                 + " AND (GROUPID IN (SELECT GROUPID FROM GRUPOS)"
                 + (identidad.gruposAd() == null ? "" : " OR (GROUPID = -2 AND NOT EXISTS (SELECT 1 FROM GRUPOS))")
                 + ")";
