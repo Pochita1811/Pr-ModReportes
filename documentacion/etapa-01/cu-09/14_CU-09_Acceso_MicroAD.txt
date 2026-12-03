@@ -1,20 +1,29 @@
 CU-09 · Pantalla de acceso y autenticación MicroAD
 Piloto · 2026-12-03 · V-CU09-03
 
-La demo local presenta «Entrar al piloto» y usa solo el inventario sintético. El perfil opcional cu09-microad habilita el formulario corporativo y exige sesión y permiso en el backend para consultar el listado o descargar Excel.
+La demo local presenta «Entrar al piloto» y usa el inventario sintético. El perfil cu09-microad habilita el formulario corporativo. Cualquier cuenta validada por AD puede iniciar sesión. El backend autoriza por separado el listado y la descarga de CU-09 en cada solicitud.
 
 Configuración del perfil corporativo
 
-CU09_MICROAD_URL | URL HTTPS completa del POST de MicroAD en el ambiente autorizado.
+CU09_MICROAD_URL | URL completa del POST /userinfo de MicroAD en el ambiente autorizado.
+CU09_MICROAD_HTTP_INTERNO | true permite una URL HTTP en el tramo interno Spring Boot–MicroAD, según la configuración del servicio actual. El valor predeterminado es false.
 CU09_MICROAD_KEY y CU09_MICROAD_IV | Clave y vector UTF-8 provistos por el canal corporativo de secretos. La clave debe tener 16, 24 o 32 bytes y el vector 16 bytes.
-CU09_MICROAD_GRUPO | Valor exacto del atributo grupo del ambiente validado para acceder a CU-09.
+CU09_MICROAD_DOMINIO_AD | Dominio opcional. Para cuentas de ese dominio, también se consulta la etiqueta del usuario sin el sufijo @dominio, como en el PHP.
 
-Activar cu09-microad únicamente con esas variables configuradas. Publicar la interfaz mediante HTTPS y enrutar /api al backend. La cookie de sesión es HttpOnly, Secure y SameSite=Lax. Spring protege las solicitudes de entrada y salida con CSRF, cambia el identificador de sesión al autenticar y elimina la sesión al cerrar. La pantalla mantiene la contraseña solo durante el envío. Ni la clave ni el vector de MicroAD se entregan al navegador.
+Publicar la interfaz mediante HTTPS y enrutar /api al backend. La cookie de sesión es HttpOnly, Secure y SameSite=Lax. Spring protege las solicitudes de entrada y salida con CSRF, cambia el identificador de sesión al autenticar y elimina la sesión al cerrar. El backend conserva la clave y el vector. En HTTP, AES conserva el formato del servicio existente y el tramo carece de la protección de transporte de TLS.
 
 Contrato comprobado en el ZIP de MicroAD
 
-El controlador recibe usuario y password mediante POST. El backend adapta ambos a AES/CBC/PKCS5Padding y al Base64 que espera el DecoderService del ZIP. La respuesta exitosa incluye statusProcess=success, usuario y grupo. El código fuente de MicroAD obtiene grupo de LDAP department. Confirmar con Identidad y Negocio que el valor elegido distingue a quienes deben consultar y exportar CU-09. El HTTP 500 del microservicio puede representar credenciales inválidas o fallos de comunicación; el piloto lo presenta como acceso no verificable.
+El controlador recibe usuario y password mediante POST. El backend adapta ambos a AES/CBC/PKCS5Padding y al Base64 que espera el DecoderService del ZIP. La respuesta exitosa incluye statusProcess=success y usuario. El atributo grupo representa LDAP department y se excluye de las decisiones de autorización. El HTTP 500 del microservicio puede representar credenciales inválidas o fallos de comunicación y el piloto lo presenta como acceso no verificable.
+
+Autorización de CU-09
+
+ReadUserPermissions del PHP relaciona el usuario y los nombres de grupos de AD con REP_UGGROUPS.LABEL y lee REP_UGRIGHTS.ACCESSMASK. El piloto consulta esas tablas en el perfil JDBC de solo lectura y usa la entrada FINESAAS.SIILFVRECF. S permite consultar y P permite descargar. Las dos operaciones se verifican por separado incluso si se invoca la URL directamente. Una sesión válida sin derechos muestra el estado de acceso y puede cerrarse. Cuando la consulta de derechos no está disponible, el reporte queda cerrado.
+
+El contrato de MicroAD revisado no entrega la membresía de AD. El piloto puede aplicar asignaciones directas por etiqueta de cuenta. Las asignaciones mediante grupos requieren que Identidad habilite una fuente de membresías, por ejemplo una lista autorizada gruposAd en MicroAD. Si esa lista está disponible, se combina con el usuario y se aplica el grupo predeterminado del legado cuando ninguna etiqueta coincide. Quedan pendientes la validación de esa fuente, la equivalencia de los permisos heredados y las excepciones de administradores del PHP.
 
 Verificación pendiente en pruebas corporativas
 
-Obtener la URL HTTPS, su cadena de confianza, los secretos vigentes por canal seguro y cuentas de prueba con y sin permiso. Confirmar que el servicio distingue los resultados requeridos y acordar el atributo efectivo de autorización. Validar identidad, sesión expirada, revocación al salir, listado y descarga directa. El contrato y la autorización se verifican localmente con respuestas y credenciales ficticias. Fuente: MicroAD, revisión 003fd05, clases LdapApi y DecoderService.
+Validar con cuentas de AD y permisos reales del ambiente autorizado. Comprobar las asignaciones directas y los permisos efectivos S y P, y confirmar con IBM i el acceso SELECT a los dos objetos de autorización. Verificar identidad, vencimiento de sesión, revocación al salir, listado y descarga directa. La verificación local usa cuentas ficticias, HTTP de loopback y objetos JDBC simulados. Fuentes: MicroAD, revisión 003fd05, clases LdapApi y DecoderService; PHP, loginpage_ad.php y commonfunctions.php, funciones ReadUserPermissions y pagetypeToPermissions.
+
+Evidencia del 2026-12-03. El endpoint corporativo respondió HTTP 405 a HEAD sin credenciales, que confirma conectividad HTTP y que ese método no es aceptado. El POST de autenticación y el formato cifrado se verificaron contra un servicio HTTP local ficticio. Pasaron 30 pruebas de backend y la compilación Angular, incluidas cuentas sin permiso, solo listado, solo descarga y ambos permisos. Los cambios de derechos se comprobaron dentro de la misma sesión.

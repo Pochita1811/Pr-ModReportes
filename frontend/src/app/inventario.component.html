@@ -13,7 +13,7 @@
   <div class="presentacion">
     <div>
       <h1>Inventario de pagarés COMFANDI</h1>
-      <p>Consulta el inventario y descarga las filas que coincidan con los filtros aplicados.</p>
+      <p>Usa los filtros para seleccionar los pagarés.</p>
     </div>
     <span class="entorno">{{ inventarioJdbc() ? 'IBM i de pruebas' : 'Datos sintéticos' }}</span>
   </div>
@@ -53,16 +53,18 @@
   <section class="panel resultados" aria-labelledby="titulo-resultados" [attr.aria-busy]="cargando()">
     <div class="resultados-barra">
       <div>
-        <h2 id="titulo-resultados">Resultados</h2>
+        <h2 id="titulo-resultados">{{ puedeConsultar() ? 'Resultados' : 'Exportación' }}</h2>
         <p class="conteo" role="status">
           @if (cargando()) { Consultando inventario… }
-          @else if (consultaDisponible()) { {{ pagina().total }} {{ pagina().total === 1 ? 'registro' : 'registros' }} }
+          @else if (puedeConsultar() && consultaDisponible()) { {{ pagina().total }} {{ pagina().total === 1 ? 'registro' : 'registros' }} }
         </p>
       </div>
-      <button type="button" class="boton descarga" (click)="descargar()"
-              [disabled]="cargando() || descargando() || !consultaDisponible()">
-        {{ descargando() ? 'Preparando Excel…' : 'Descargar Excel' }}
-      </button>
+      @if (puedeExportar()) {
+        <button type="button" class="boton descarga" (click)="descargar()"
+                [disabled]="cargando() || descargando() || (puedeConsultar() && !consultaDisponible())">
+          {{ descargando() ? 'Preparando Excel…' : 'Descargar Excel' }}
+        </button>
+      }
     </div>
 
     @if (estadoDescarga()) {
@@ -70,7 +72,7 @@
     }
     @if (errorConsulta()) {
       <p class="error mensaje" role="alert">{{ errorConsulta() }}</p>
-    } @else if (consultaDisponible()) {
+    } @else if (puedeConsultar() && consultaDisponible()) {
       <div class="tabla-scroll" role="region" aria-label="Inventario de pagarés" tabindex="0">
         <table>
           <thead>

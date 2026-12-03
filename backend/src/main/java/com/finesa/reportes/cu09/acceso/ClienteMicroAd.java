@@ -4,9 +4,11 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -33,17 +35,20 @@ class ClienteMicroAd {
 
     @Autowired
     ClienteMicroAd(RestClient.Builder builder, @Value("${cu09.microad.url}") String url,
-                   @Value("${cu09.microad.key}") String key, @Value("${cu09.microad.iv}") String iv) {
-        this(clienteConLimites(builder), url, key, iv);
+                   @Value("${cu09.microad.key}") String key, @Value("${cu09.microad.iv}") String iv,
+                   @Value("${cu09.microad.http-interno}") boolean httpInterno) {
+        this(clienteConLimites(builder), url, key, iv, httpInterno);
     }
 
-    ClienteMicroAd(RestClient http, String url, String key, String iv) {
+    ClienteMicroAd(RestClient http, String url, String key, String iv, boolean httpInterno) {
         this.http = http;
         Assert.hasText(url, "Falta la URL de MicroAD de pruebas");
         endpoint = URI.create(url);
-        Assert.isTrue("https".equalsIgnoreCase(endpoint.getScheme()) && endpoint.getHost() != null
+        boolean transporteValido = "https".equalsIgnoreCase(endpoint.getScheme())
+                || httpInterno && "http".equalsIgnoreCase(endpoint.getScheme());
+        Assert.isTrue(transporteValido && endpoint.getHost() != null
                 && endpoint.getUserInfo() == null && endpoint.getFragment() == null && endpoint.getQuery() == null,
-                "MicroAD requiere una URL HTTPS sin credenciales ni parámetros");
+                "Configura una URL MicroAD sin credenciales ni parámetros. HTTP requiere habilitación explícita.");
         byte[] keyBytes = key.getBytes(StandardCharsets.UTF_8);
         byte[] ivBytes = iv.getBytes(StandardCharsets.UTF_8);
         Assert.isTrue(keyBytes.length == 16 || keyBytes.length == 24 || keyBytes.length == 32,
@@ -95,6 +100,10 @@ class ClienteMicroAd {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Identidad(String usuario, String grupo, String statusProcess) {
+    record Identidad(String usuario, String statusProcess, List<String> gruposAd) implements Principal {
+        @Override
+        public String getName() {
+            return usuario;
+        }
     }
 }

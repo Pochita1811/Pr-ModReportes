@@ -9,8 +9,11 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -29,7 +32,7 @@ class ClienteMicroAdTest {
     private static final String IV_FICTICIO = "abcdef1234567890";
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer servidor = MockRestServiceServer.bindTo(builder).build();
-    private final ClienteMicroAd cliente = new ClienteMicroAd(builder.build(), URL, CLAVE_FICTICIA, IV_FICTICIO);
+    private final ClienteMicroAd cliente = new ClienteMicroAd(builder.build(), URL, CLAVE_FICTICIA, IV_FICTICIO, false);
 
     @Test
     void adaptaAesYLasSustitucionesBase64DelMicroservicio() {
@@ -42,7 +45,7 @@ class ClienteMicroAdTest {
                 .andRespond(withSuccess("{\"usuario\":\"cuenta ficticia\",\"grupo\":\"grupo falso\",\"statusProcess\":\"success\"}",
                         MediaType.APPLICATION_JSON));
 
-        assertThat(cliente.autenticar("cuenta ficticia", "contraseña ficticia + / =").grupo()).isEqualTo("grupo falso");
+        assertThat(cliente.autenticar("cuenta ficticia", "contraseña ficticia + / =").gruposAd()).isNull();
         servidor.verify();
     }
 
@@ -58,9 +61,36 @@ class ClienteMicroAdTest {
     }
 
     @Test
-    void noEnviaCredencialesAlMicroservicioPorHttp() {
+    void requiereHabilitacionExplicitaParaHttp() {
         assertThatThrownBy(() -> new ClienteMicroAd(builder.build(), "http://directorio.example.invalid/userinfo",
-                CLAVE_FICTICIA, IV_FICTICIO)).isInstanceOf(IllegalArgumentException.class);
+                CLAVE_FICTICIA, IV_FICTICIO, false)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void usaHttpContraUnMicroservicioFicticioCuandoEstaHabilitado() throws Exception {
+        AtomicReference<String> cuerpo = new AtomicReference<>();
+        HttpServer servicio = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        servicio.createContext("/userinfo", intercambio -> {
+            try (intercambio) {
+                cuerpo.set(new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                byte[] respuesta = "{\"usuario\":\"ficticio\",\"statusProcess\":\"success\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+                intercambio.getResponseHeaders().set("Content-Type", "application/json");
+                intercambio.sendResponseHeaders(200, respuesta.length);
+                intercambio.getResponseBody().write(respuesta);
+            }
+        });
+        servicio.start();
+        try {
+            String url = "http://127.0.0.1:" + servicio.getAddress().getPort() + "/userinfo";
+            ClienteMicroAd clienteHttp = new ClienteMicroAd(RestClient.builder(), url, CLAVE_FICTICIA, IV_FICTICIO, true);
+            assertThat(clienteHttp.autenticar("ficticio", "secreto de prueba").usuario()).isEqualTo("ficticio");
+            JsonNode campos = new ObjectMapper().readTree(cuerpo.get());
+            assertThat(decodificar(campos.get("usuario").asText())).isEqualTo("ficticio");
+            assertThat(decodificar(campos.get("password").asText())).isEqualTo("secreto de prueba");
+        } finally {
+            servicio.stop(0);
+        }
     }
 
     private static String decodificar(String valor) {

@@ -1,7 +1,9 @@
-@if (estado()?.usuario || demoAbierta()) {
+@if (demoAbierta() || (estado()?.usuario && (estado()?.puedeConsultar || estado()?.puedeExportar))) {
   <app-inventario-cu09 [usuario]="estado()?.usuario ?? null" [inventarioJdbc]="estado()?.inventarioJdbc ?? false"
-                     [saliendo]="enviando()"
-                     [mensajeSesion]="mensaje()" (salir)="salir()" (sesionExpirada)="sesionExpirada()" />
+                     [puedeConsultar]="demoAbierta() || (estado()?.puedeConsultar ?? false)"
+                     [puedeExportar]="demoAbierta() || (estado()?.puedeExportar ?? false)" [saliendo]="enviando()"
+                     [mensajeSesion]="mensaje()" (salir)="salir()" (sesionExpirada)="sesionExpirada()"
+                     (permisoDenegado)="permisosCambiaron()" />
 } @else {
   <main class="acceso">
     <div class="acceso-panel">
@@ -11,7 +13,12 @@
         <p>Inventario de pagarés COMFANDI</p>
       </div>
       <section class="formulario-acceso" aria-labelledby="titulo-acceso">
-        @if (estado()?.modo === 'microad') {
+        @if (estado()?.usuario) {
+          <h2 id="titulo-acceso">Sesión iniciada</h2>
+          <p class="ayuda">Tu cuenta no tiene permisos disponibles para este reporte.</p>
+          @if (mensaje()) { <p class="error" role="alert">{{ mensaje() }}</p> }
+          <button type="button" (click)="salir()" [disabled]="enviando()">Cerrar sesión</button>
+        } @else if (estado()?.modo === 'microad') {
           <h2 id="titulo-acceso">Iniciar sesión</h2>
           <p class="ayuda">Usa tu cuenta corporativa para acceder a CU-09.</p>
           <form (ngSubmit)="entrar()">

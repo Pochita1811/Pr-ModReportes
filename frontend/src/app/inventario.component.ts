@@ -1,5 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http';
-import {Component, computed, inject, input, output, signal} from '@angular/core';
+import {Component, OnInit, computed, inject, input, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {firstValueFrom} from 'rxjs';
 import {Filtros, InventarioApi, Pagina} from './inventario.api';
@@ -12,16 +12,19 @@ const SIN_FILTROS: Filtros = {credito: '', producto: '', fecha_desde: '', fecha_
   templateUrl: './inventario.component.html',
   styleUrl: './inventario.component.css',
 })
-export class InventarioComponent {
+export class InventarioComponent implements OnInit {
   private readonly api = inject(InventarioApi);
   private aplicados: Filtros = SIN_FILTROS;
   borrador: Filtros = {...SIN_FILTROS};
   readonly usuario = input<string | null>(null);
   readonly inventarioJdbc = input(false);
+  readonly puedeConsultar = input(true);
+  readonly puedeExportar = input(true);
   readonly saliendo = input(false);
   readonly mensajeSesion = input('');
   readonly salir = output<void>();
   readonly sesionExpirada = output<void>();
+  readonly permisoDenegado = output<void>();
   readonly pagina = signal<Pagina>({filas: [], total: 0, pagina: 0, limite: 5});
   readonly cargando = signal(false);
   readonly descargando = signal(false);
@@ -33,8 +36,8 @@ export class InventarioComponent {
   readonly primerRegistro = computed(() => this.pagina().pagina * this.pagina().limite + 1);
   readonly ultimoRegistro = computed(() => this.primerRegistro() + this.pagina().filas.length - 1);
 
-  constructor() {
-    void this.cargar(SIN_FILTROS, 0);
+  ngOnInit(): void {
+    if (this.puedeConsultar()) void this.cargar(SIN_FILTROS, 0);
   }
 
   aplicar(): void {
@@ -44,7 +47,12 @@ export class InventarioComponent {
       return;
     }
     this.errorFiltros.set('');
-    void this.cargar(filtros, 0);
+    if (this.puedeConsultar()) {
+      void this.cargar(filtros, 0);
+    } else {
+      this.aplicados = filtros;
+      this.estadoDescarga.set('Filtros aplicados.');
+    }
   }
 
   restablecer(): void {
@@ -57,7 +65,8 @@ export class InventarioComponent {
   }
 
   async descargar(): Promise<void> {
-    if (this.cargando() || this.descargando() || !this.consultaDisponible()) return;
+    if (!this.puedeExportar() || this.cargando() || this.descargando()
+      || (this.puedeConsultar() && !this.consultaDisponible())) return;
     this.descargando.set(true);
     this.estadoDescarga.set('Preparando Excel…');
     try {
@@ -70,7 +79,7 @@ export class InventarioComponent {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       this.estadoDescarga.set('Descarga iniciada.');
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 401) this.sesionExpirada.emit();
+      this.notificarBloqueo(error);
       this.estadoDescarga.set('No se pudo descargar el Excel. Vuelve a intentarlo.');
     } finally {
       this.descargando.set(false);
@@ -87,11 +96,17 @@ export class InventarioComponent {
       this.aplicados = filtros;
       this.consultaDisponible.set(true);
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 401) this.sesionExpirada.emit();
+      this.notificarBloqueo(error);
       this.consultaDisponible.set(false);
       this.errorConsulta.set('No se pudo consultar el inventario. Vuelve a aplicar los filtros.');
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  private notificarBloqueo(error: unknown): void {
+    if (!(error instanceof HttpErrorResponse)) return;
+    if (error.status === 401) this.sesionExpirada.emit();
+    if (error.status === 403) this.permisoDenegado.emit();
   }
 }

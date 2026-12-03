@@ -39,7 +39,7 @@ class AccesoSintetico {
         @GetMapping("/api/auth/session")
         ResponseEntity<EstadoSesion> estado() {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                        .body(new EstadoSesion("sintetico", null, null, null, false));
+                        .body(new EstadoSesion("sintetico", null, null, null, false, true, true));
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.finesa.reportes.cu09.acceso;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -23,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(properties = "cu09.microad.grupo=GRUPO_CU09_FICTICIO")
+@SpringBootTest
 @ActiveProfiles("cu09-microad")
 @AutoConfigureMockMvc
 class AccesoMicroAdTest {
@@ -34,6 +37,12 @@ class AccesoMicroAdTest {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper mapper;
     @MockitoBean private ClienteMicroAd directorio;
+    @MockitoBean private PermisosCu09 permisos;
+
+    @BeforeEach
+    void negarPermisosPorDefecto() {
+        when(permisos.obtener(any())).thenReturn(new PermisosCu09.Derechos(false, false));
+    }
 
     @Test
     void protegeListadoYExcelSinSesion() throws Exception {
@@ -50,16 +59,19 @@ class AccesoMicroAdTest {
     }
 
     @Test
-    void validaGrupoRotaSesionYRevocaAccesoAlCerrar() throws Exception {
+    void aplicaLosPermisosRotaSesionYRevocaAccesoAlCerrar() throws Exception {
         when(directorio.autenticar(USUARIO, SECRETO)).thenReturn(
-                new ClienteMicroAd.Identidad(USUARIO, "GRUPO_CU09_FICTICIO", "success"));
+                new ClienteMicroAd.Identidad(USUARIO, "success", null));
+        asignarPermisos(true, true);
         SolicitudSesion inicial = cargarSesion(null);
         String idAnterior = inicial.sesion().getId();
         mvc.perform(login(inicial)).andExpect(status().isNoContent());
         assertThat(inicial.sesion().getId()).isNotEqualTo(idAnterior);
 
         mvc.perform(get("/api/auth/session").session(inicial.sesion()))
-                .andExpect(jsonPath("$.usuario").value(USUARIO));
+                .andExpect(jsonPath("$.usuario").value(USUARIO))
+                .andExpect(jsonPath("$.puedeConsultar").value(true))
+                .andExpect(jsonPath("$.puedeExportar").value(true));
         mvc.perform(get("/api/cu-09").session(inicial.sesion())).andExpect(jsonPath("$.total").value(6));
         mvc.perform(get("/api/cu-09/excel").session(inicial.sesion()))
                 .andExpect(status().isOk()).andExpect(header().exists("Content-Disposition"));
@@ -72,12 +84,36 @@ class AccesoMicroAdTest {
     }
 
     @Test
-    void autenticarEnElDirectorioNoConcedePermisoAOtroGrupo() throws Exception {
+    void unaCuentaAdSinDerechosPuedeIniciarSesion() throws Exception {
         when(directorio.autenticar(USUARIO, SECRETO)).thenReturn(
-                new ClienteMicroAd.Identidad(USUARIO, "OTRO_GRUPO_FICTICIO", "success"));
+                new ClienteMicroAd.Identidad(USUARIO, "success", null));
         SolicitudSesion sesion = cargarSesion(null);
-        mvc.perform(login(sesion)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/cu-09/excel").session(sesion.sesion())).andExpect(status().isUnauthorized());
+        mvc.perform(login(sesion)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/session").session(sesion.sesion()))
+                .andExpect(jsonPath("$.usuario").value(USUARIO))
+                .andExpect(jsonPath("$.puedeConsultar").value(false));
+        mvc.perform(get("/api/cu-09").session(sesion.sesion())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/cu-09/excel").session(sesion.sesion())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aplicaCambiosDePermisosSinCerrarLaSesion() throws Exception {
+        when(directorio.autenticar(USUARIO, SECRETO)).thenReturn(new ClienteMicroAd.Identidad(USUARIO, "success", null));
+        asignarPermisos(true, false);
+        SolicitudSesion sesion = cargarSesion(null);
+        mvc.perform(login(sesion)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/cu-09").session(sesion.sesion())).andExpect(status().isOk());
+        mvc.perform(get("/api/cu-09/excel").session(sesion.sesion())).andExpect(status().isForbidden());
+
+        asignarPermisos(false, true);
+        mvc.perform(get("/api/cu-09").session(sesion.sesion())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/cu-09/excel").session(sesion.sesion())).andExpect(status().isOk());
+    }
+
+    private void asignarPermisos(boolean consultar, boolean exportar) {
+        when(permisos.obtener(argThat(autenticacion -> autenticacion != null
+                && autenticacion.getPrincipal() instanceof ClienteMicroAd.Identidad)))
+                .thenReturn(new PermisosCu09.Derechos(consultar, exportar));
     }
 
     private SolicitudSesion cargarSesion(MockHttpSession anterior) throws Exception {

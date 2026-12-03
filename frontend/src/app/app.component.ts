@@ -10,6 +10,8 @@ interface EstadoSesion {
   csrfToken: string | null;
   csrfHeader: string | null;
   inventarioJdbc: boolean;
+  puedeConsultar: boolean;
+  puedeExportar: boolean;
 }
 
 @Component({
@@ -53,7 +55,7 @@ export class AppComponent {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.mensaje.set('Revisa el usuario y la contraseña e inténtalo de nuevo.');
       } else if (error instanceof HttpErrorResponse && error.status === 403) {
-        this.mensaje.set('El acceso no está autorizado. Verifica tu permiso para consultar CU-09.');
+        this.mensaje.set('Vuelve a intentar el inicio de sesión.');
       } else {
         this.mensaje.set('No se pudo verificar el acceso corporativo. Inténtalo de nuevo.');
       }
@@ -90,6 +92,11 @@ export class AppComponent {
     this.demoAbierta.set(false);
     this.estado.set(null);
     this.mensaje.set('La sesión terminó. Vuelve a iniciar sesión.');
+    void this.consultarSesion(false);
+  }
+
+  permisosCambiaron(): void {
+    this.mensaje.set('Tu cuenta no tiene permiso para esa operación.');
     void this.consultarSesion(false);
   }
 
