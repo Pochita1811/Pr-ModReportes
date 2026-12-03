@@ -1,0 +1,42 @@
+CU-09 · Preparación de JDBC de solo lectura en pruebas
+Etapa 1 · V-CU09-02 · Revisión del 2026-12-03
+
+Estado
+
+El piloto valida el listado y la exportación contra datos sintéticos. Ambos usan el mismo filtro en el backend. Se repitieron sin red las nueve pruebas del backend y todas pasaron. El código actual no configura JDBC ni una fuente DB2. La copia PHP mapea CU-09 a un alias de ODBC. Su nombre no acredita que el destino esté aislado de producción. La conexión real y la equivalencia de datos en IBM i están pendientes.
+
+Qué debe aportar IBM i y plataforma
+
+1. Destino de pruebas aprobado. Confirmar la partición o base lógica aislada, su versión de IBM i, el FQDN, el servicio y puerto TLS de base de datos, y los servicios adicionales que requiera el controlador. Confirmar resolución DNS y conectividad desde el entorno donde se ejecutará Spring Boot. Verificar la cadena de confianza y la identidad del servidor con el JDK de ese entorno. Entregar parámetros operativos y certificados por el canal interno autorizado.
+2. Acceso efectivo de solo lectura. Provisionar un perfil técnico de pruebas con acceso a las bibliotecas necesarias y SELECT sobre los objetos acordados o una vista equivalente. Revisar los permisos efectivos del perfil, incluidos grupos y autorizaciones heredadas. Confirmar ausencia de permisos de escritura y de ejecución de programas o procedimientos de negocio para este flujo. Entregar la credencial por el mecanismo corporativo de secretos. El perfil de base de datos no sustituye el control de permisos de consulta y descarga de cada usuario.
+3. Objetos y datos de prueba. Confirmar las bibliotecas y los objetos reales de la consulta. El legado usa SIIL01 (crédito y saldo), SIIL18 y SIIF92 (garantías), SIIC40 y SIIC41 (cliente), SIIF08 y SIIF23 (producto y grupo) y SIIS27 (catálogo COMFANDI). Si se ofrece una vista, adjuntar su contrato y demostrar que conserva las reglas y cardinalidad acordadas. Facilitar DDL o metadatos de columnas, tipos, precisión, longitud, CCSID, nulabilidad y claves, junto con un conjunto controlado de datos sintéticos o anonimizados.
+
+Conexión candidata y verificación inicial
+
+Evaluar IBM Toolbox for Java (JTOpen) con Java 21 y la versión IBM i de pruebas. Controlador candidato: com.ibm.as400.access.AS400JDBCDriver. Ejemplo con valores reservados para pruebas:
+
+jdbc:as400://<FQDN_DE_PRUEBAS>;naming=sql;secure=true;access=read only
+
+Validar la versión soportada del controlador y sus propiedades con plataforma. Configurar la credencial, la URL y el almacén de confianza fuera del código y del repositorio. Usar secure=true con verificación TLS y access=read only como controles de la conexión, además de los permisos de solo lectura en IBM i. Mantener el perfil sintético como predeterminado. Habilitar la fuente JDBC solo con la configuración explícita de pruebas. Ante un error de conexión, autorización o TLS, informar indisponibilidad y detener el flujo de datos de pruebas.
+
+Una vez confirmado el destino, verificar desde el mismo entorno y JDK de Spring Boot una conexión y una lectura mínima, por ejemplo SELECT 1 FROM SYSIBM.SYSDUMMY1 si el perfil lo permite. Para acreditar permisos, usar evidencia de autorizaciones efectivas de IBM i. Las comprobaciones JDBC de esta etapa son SELECT y consultas de metadatos. Configurar límites de tiempo y verificar errores sin exponer la URL, la credencial ni valores de clientes en los mensajes.
+
+Validación de los filtros en DB2
+
+Crédito exacto (L01NPR): el PHP proyecta el valor como BIGINT y el piloto lo trata como texto. Confirmar el tipo real y la representación de negocio, en particular si los ceros iniciales identifican un valor distinto o son de presentación. Enlazar el parámetro con el tipo nativo acordado y conservar la representación aprobada en el listado y Excel.
+Producto exacto (L01NPO): confirmar tipo y longitud de L01NPO y de S27CPA, incluida la comparación entre códigos con espacios de relleno o con ceros iniciales. Enlazar el producto como parámetro y comprobar que sigue aplicándose la pertenencia al catálogo SPEXPFAV3/NAR 4.
+Fecha de desembolso (L01FDE): confirmar si el origen es DATE, TIMESTAMP, numérico o texto, así como la codificación y los valores vacíos. Mantener extremos inclusivos para el usuario. Con DATE, probar ambos extremos. Si el origen es TIMESTAMP, validar el límite superior exclusivo del inicio del día siguiente para incluir el día completo. Con otro tipo, definir y probar la conversión después de conocer su formato.
+Consulta común: parametrizar los criterios que se informen y combinarlos con AND, junto con saldo positivo, grupo distinto de 3 y catálogo COMFANDI. Aplicar la misma selección al listado y al Excel. Mantener en ambos las garantías múltiples y los valores ausentes que correspondan. Verificar el efecto de la unión a SIIC41 sobre las filas y definir con IBM i un desempate estable por clave para paginar. La descarga incluye todas las filas autorizadas que coinciden con los criterios aplicados.
+
+Evidencia para cerrar V-CU09-02
+
+- Plataforma e IBM i confirman destino de pruebas, conexión JDBC con TLS y permisos efectivos de SELECT. El registro de la prueba contiene versión del servidor y controlador, fecha, estado y referencia de ejecución, sin configuración sensible.
+- El contrato de L01NPR, L01NPO y L01FDE queda confirmado y la consulta conserva las reglas de elegibilidad y cardinalidad. Se revisan las ocho columnas, fechas, identificadores como texto según la representación acordada, nulos y orden.
+- Con un conjunto DB2 equivalente al sintético, ejecutar PA-09-06 S0 a S4: sin filtros (6 filas), crédito con dos garantías (2), producto y extremos de fecha (2), sin resultados (0) y restablecer (6). Añadir filtros de fecha de un solo extremo y una consulta desde una página posterior. Contrastar los pares crédito/garantía, columnas y conteos entre el listado y los archivos. Si el conjunto de pruebas difiere, usar resultados esperados aprobados específicamente para ese conjunto.
+- Registrar el resultado de una conexión rechazada o inválida y un timeout de lectura. Un error impide la exportación parcial. Las pruebas de autorización por persona se registran en V-CU09-03 para cerrar la demostración integrada.
+
+Trazabilidad y fuentes
+
+RF-CON-01, CA-CON-T01a, RF-BE-09, PA-09-06 y V-CU09-02. Código local: FINESAAS_SIILFVRECF_events.php:63–94, ConnectionManager.php:297, FiltrosPagares.java e InventarioController.java. Referencia: 12_CU-09_Validacion_del_piloto.txt y CU-09_Excel_esperado.xlsx.
+Propiedades JDBC de IBM Toolbox for Java: https://www.ibm.com/docs/en/i/7.5.0?topic=ssw_ibm_i_75%2Frzahh%2Fjavadoc%2Fcom%2Fibm%2Fas400%2Faccess%2Fdoc-files%2FJDBCProperties.html
+Servicios y puertos por cliente de IBM i Toolbox for Java: https://www.ibm.com/support/pages/what-server-ports-are-used-ibm-i-toolbox-java
